@@ -12,17 +12,20 @@ let vocabList = [
   { id: 8, word: '準備', reading: 'じゅんび', meaning: 'Chuẩn bị', lang: 'ja-JP', selected: true }
 ];
 
-// Tỷ lệ tốc độ của Bot (tính theo % của thời gian suy nghĩ bạn cài đặt)
 const BOT_LEVELS = {
   EASY: { name: 'Bot Tập Sự', minRatio: 0.50, maxRatio: 0.85, acc: 0.6 },
   MEDIUM: { name: 'Bot Thành Thạo', minRatio: 0.28, maxRatio: 0.55, acc: 0.8 },
   HARD: { name: 'Bot Cao Thủ', minRatio: 0.14, maxRatio: 0.32, acc: 0.92 }
 };
 
-let activeStudyList = [];         // Danh sách chỉ gồm các từ bạn đã tích chọn để học
+let activeStudyList = [];
+let questionQueue = [];
 let currentDifficulty = 'MEDIUM';
-let maxRounds = 10;               // Số hiệp tối đa (0 = Vô tận)
-let roundDuration = 10;           // Thời gian suy nghĩ mỗi hiệp (giây)
+let hpMode = 'AUTO';
+let roundMode = 'AUTO';
+let computedMaxHp = 1000;
+let computedMaxRounds = 8;
+let roundDuration = 10;
 
 let round = 1;
 let roundStartTime = 0;
@@ -37,8 +40,57 @@ let bot = { hp: 1000, maxHp: 1000, mana: 0, combo: 0 };
 
 
 // ============================================================================
-// PHẦN 2: HIỂN THỊ DANH SÁCH TỪ VỰNG & TÍCH CHỌN TỪ MUỐN HỌC
+// PHẦN 2: CHỌN CHẾ ĐỘ PvE / PvP (ĐỂ TRỐNG PvP CHỜ SERVER NHIỀU MÁY)
 // ============================================================================
+function clearActiveTimers() {
+  clearInterval(timerInterval);
+  clearTimeout(botTimeout);
+  timerInterval = null;
+  botTimeout = null;
+}
+
+function showOnlyScreen(screenId) {
+  clearActiveTimers();
+  ['mode-screen', 'pvp-placeholder-screen', 'lobby-screen', 'combat-screen', 'gameover-screen'].forEach(id => {
+    document.getElementById(id).classList.toggle('hidden', id !== screenId);
+  });
+}
+
+// Điểm móc (hook) để sau này gắn logic kết nối server nhiều máy cho PvP
+function openPvpServerPlaceholder() {
+  document.getElementById('selected-mode-label').textContent = 'PvP (Chờ Server nhiều máy)';
+  showOnlyScreen('pvp-placeholder-screen');
+}
+
+document.getElementById('select-pve-btn').addEventListener('click', () => {
+  document.getElementById('selected-mode-label').textContent = 'PvE (Đấu với Bot)';
+  showOnlyScreen('lobby-screen');
+});
+
+document.getElementById('select-pvp-btn').addEventListener('click', openPvpServerPlaceholder);
+
+document.getElementById('pvp-back-btn').addEventListener('click', () => {
+  showOnlyScreen('mode-screen');
+});
+
+document.getElementById('back-to-mode-btn').addEventListener('click', () => {
+  showOnlyScreen('mode-screen');
+});
+
+
+// ============================================================================
+// PHẦN 3: CÂN BẰNG MÁU & HIỂN THỊ DANH SÁCH TỪ VỰNG
+// ============================================================================
+function calculateBalancedHp(wordCount) {
+  return Math.max(600, Math.round((wordCount * 120) / 50) * 50);
+}
+
+function updateHpPreview() {
+  const selectedCount = vocabList.filter(w => w.selected).length;
+  const hpVal = hpMode === 'AUTO' ? calculateBalancedHp(selectedCount) : parseInt(hpMode, 10);
+  document.getElementById('hp-preview-label').textContent = `${hpVal} HP`;
+}
+
 function renderVocabSelector() {
   const container = document.getElementById('vocab-list-container');
   container.innerHTML = '';
@@ -91,9 +143,10 @@ function updateSelectedCount() {
     warningEl.classList.add('hidden');
     startBtn.disabled = false;
   }
+
+  updateHpPreview();
 }
 
-// Nút "Chọn tất cả" và "Bỏ chọn hết"
 document.getElementById('select-all-btn').addEventListener('click', () => {
   vocabList.forEach(w => (w.selected = true));
   renderVocabSelector();
@@ -104,12 +157,11 @@ document.getElementById('deselect-all-btn').addEventListener('click', () => {
   renderVocabSelector();
 });
 
-// Khởi tạo danh sách từ mẫu ngay khi mở web
 renderVocabSelector();
 
 
 // ============================================================================
-// PHẦN 3: ĐỌC FILE WORD (.DOCX) BẢNG 2 CỘT
+// PHẦN 4: ĐỌC FILE WORD (.DOCX) BẢNG 2 CỘT
 // ============================================================================
 document.getElementById('word-file').addEventListener('change', async function (e) {
   const file = e.target.files[0];
@@ -151,7 +203,7 @@ document.getElementById('word-file').addEventListener('change', async function (
         reading,
         meaning: col2,
         lang: isJapanese ? 'ja-JP' : 'en-US',
-        selected: true // Mặc định tích chọn tất cả từ mới nạp
+        selected: true
       });
     });
 
@@ -160,7 +212,7 @@ document.getElementById('word-file').addEventListener('change', async function (
     vocabList = parsedList;
     document.getElementById('deck-name').textContent = `${file.name} (${vocabList.length} từ)`;
     statusEl.style.color = '#34d399';
-    statusEl.textContent = `✅ Đã nạp thành công ${vocabList.length} từ vựng! Bạn có thể bỏ tích những từ đã thuộc bên dưới.`;
+    statusEl.textContent = `✅ Đã nạp thành công ${vocabList.length} từ!`;
     renderVocabSelector();
   } catch (err) {
     statusEl.style.color = '#f43f5e';
@@ -170,22 +222,23 @@ document.getElementById('word-file').addEventListener('change', async function (
 
 
 // ============================================================================
-// PHẦN 4: CÀI ĐẶT THỜI GIAN, SỐ HIỆP, ĐỘ KHÓ & ĐIỀU HƯỚNG SẢNH
+// PHẦN 5: CÀI ĐẶT & BẮT ĐẦU TRẬN ĐẤU PvE
 // ============================================================================
-// Thanh trượt chỉnh thời gian suy nghĩ (5s - 30s)
+document.getElementById('hp-mode-select').addEventListener('change', (e) => {
+  hpMode = e.target.value;
+  updateHpPreview();
+});
+
+document.getElementById('max-rounds-select').addEventListener('change', (e) => {
+  roundMode = e.target.value;
+});
+
 const roundTimeInput = document.getElementById('round-time-input');
 roundTimeInput.addEventListener('input', () => {
   roundDuration = parseInt(roundTimeInput.value, 10);
-  document.getElementById('round-time-label').textContent = roundDuration;
+  document.getElementById('round-time-label').textContent = `${roundDuration} giây`;
 });
 
-// Chọn số hiệp đấu
-const maxRoundsSelect = document.getElementById('max-rounds-select');
-maxRoundsSelect.addEventListener('change', () => {
-  maxRounds = parseInt(maxRoundsSelect.value, 10);
-});
-
-// Chọn độ khó Bot
 document.querySelectorAll('.diff-btn').forEach(btn => {
   btn.addEventListener('click', () => {
     document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('active'));
@@ -194,37 +247,40 @@ document.querySelectorAll('.diff-btn').forEach(btn => {
   });
 });
 
-// Bấm nút VÀO TRẬN NGAY
+function getNextVocabWord() {
+  if (questionQueue.length === 0) {
+    questionQueue = [...activeStudyList].sort(() => Math.random() - 0.5);
+  }
+  return questionQueue.pop();
+}
+
 document.getElementById('start-btn').addEventListener('click', () => {
   activeStudyList = vocabList.filter(w => w.selected);
   if (activeStudyList.length < 4) return;
 
-  player = { hp: 1000, maxHp: 1000, mana: 0, combo: 0 };
-  bot = { hp: 1000, maxHp: 1000, mana: 0, combo: 0 };
+  questionQueue = [...activeStudyList].sort(() => Math.random() - 0.5);
+  computedMaxHp = hpMode === 'AUTO' ? calculateBalancedHp(activeStudyList.length) : parseInt(hpMode, 10);
+  computedMaxRounds = roundMode === 'AUTO' ? activeStudyList.length : parseInt(roundMode, 10);
+
+  player = { hp: computedMaxHp, maxHp: computedMaxHp, mana: 0, combo: 0 };
+  bot = { hp: computedMaxHp, maxHp: computedMaxHp, mana: 0, combo: 0 };
   wrongWords = [];
   round = 1;
 
   document.getElementById('bot-name').textContent = BOT_LEVELS[currentDifficulty].name;
-  document.getElementById('lobby-screen').classList.add('hidden');
-  document.getElementById('gameover-screen').classList.add('hidden');
-  document.getElementById('combat-screen').classList.remove('hidden');
+  showOnlyScreen('combat-screen');
 
   updateStatsUI();
   startRound();
 });
 
 document.getElementById('restart-btn').addEventListener('click', () => {
-  document.getElementById('gameover-screen').classList.add('hidden');
-  document.getElementById('lobby-screen').classList.remove('hidden');
+  showOnlyScreen('mode-screen');
 });
 
 
-// ****************************************************************************
-// ⚔️ KHU VỰC CODE COMBAT (PHẦN 5 - PHẦN 8) ⚔️
-// ****************************************************************************
-
 // ============================================================================
-// PHẦN 5 [COMBAT]: ÂM THANH & CẬP NHẬT THANH HP / MANA / COMBO
+// PHẦN 6: COMBAT PvE
 // ============================================================================
 function speak(text, lang) {
   if ('speechSynthesis' in window) {
@@ -248,12 +304,8 @@ function updateStatsUI() {
   document.getElementById('player-mana-bar').style.width = `${player.mana}%`;
 
   const pCombo = document.getElementById('player-combo');
-  if (player.combo > 0) {
-    pCombo.textContent = `${player.combo} COMBO`;
-    pCombo.classList.remove('hidden');
-  } else {
-    pCombo.classList.add('hidden');
-  }
+  pCombo.textContent = `${player.combo} COMBO`;
+  pCombo.classList.toggle('hidden', player.combo <= 0);
 
   document.getElementById('bot-hp-text').textContent = `${bot.hp}/${bot.maxHp}`;
   document.getElementById('bot-hp-bar').style.width = `${(bot.hp / bot.maxHp) * 100}%`;
@@ -261,12 +313,8 @@ function updateStatsUI() {
   document.getElementById('bot-mana-bar').style.width = `${bot.mana}%`;
 
   const bCombo = document.getElementById('bot-combo');
-  if (bot.combo > 0) {
-    bCombo.textContent = `${bot.combo} COMBO`;
-    bCombo.classList.remove('hidden');
-  } else {
-    bCombo.classList.add('hidden');
-  }
+  bCombo.textContent = `${bot.combo} COMBO`;
+  bCombo.classList.toggle('hidden', bot.combo <= 0);
 }
 
 function showPopup(targetId, text) {
@@ -276,17 +324,12 @@ function showPopup(targetId, text) {
   setTimeout(() => el.classList.add('hidden'), 1200);
 }
 
-
-// ============================================================================
-// PHẦN 6 [COMBAT]: KHỞI TẠO HIỆP ĐẤU, ĐẾM NGƯỢC TÙY CHỈNH & AI BOT
-// ============================================================================
 function startRound() {
   roundResolved = false;
   document.getElementById('round-badge').textContent =
-    maxRounds > 0 ? `HIỆP ${round} / ${maxRounds}` : `HIỆP ${round}`;
+    computedMaxRounds > 0 ? `HIỆP ${round} / ${computedMaxRounds}` : `HIỆP ${round}`;
 
-  // Bốc từ vựng từ danh sách ĐÃ TÍCH CHỌN (activeStudyList)
-  const target = activeStudyList[Math.floor(Math.random() * activeStudyList.length)];
+  const target = getNextVocabWord();
   const distractors = activeStudyList
     .filter(item => item.id !== target.id)
     .map(item => item.meaning)
@@ -307,7 +350,6 @@ function startRound() {
     btn.disabled = false;
   });
 
-  // Đếm ngược theo roundDuration người dùng đã cài
   roundStartTime = Date.now();
   clearInterval(timerInterval);
   timerInterval = setInterval(() => {
@@ -321,7 +363,6 @@ function startRound() {
     }
   }, 100);
 
-  // Bot ra đòn tỷ lệ thuận với roundDuration
   const cfg = BOT_LEVELS[currentDifficulty];
   const minTime = roundDuration * cfg.minRatio;
   const maxTime = roundDuration * cfg.maxRatio;
@@ -342,14 +383,10 @@ function startRound() {
   }, botDelay);
 }
 
-
-// ============================================================================
-// PHẦN 7 [COMBAT]: BẮT SỰ KIỆN CHỌN ĐÁP ÁN & TÍNH SÁT THƯƠNG
-// ============================================================================
 document.querySelectorAll('.option-btn').forEach(btn => {
   btn.addEventListener('click', () => {
     if (roundResolved) return;
-    const idx = parseInt(btn.dataset.index);
+    const idx = parseInt(btn.dataset.index, 10);
     const timeTaken = (Date.now() - roundStartTime) / 1000;
 
     if (idx === currentQuestion.correctIndex) {
@@ -372,11 +409,9 @@ document.querySelectorAll('.option-btn').forEach(btn => {
 });
 
 function calcDamage(time, combo, mana) {
-  // Chí mạng nếu trả lời trong 25% thời gian đầu tiên (VD: <= 2.5s nếu hiệp 10s)
   const critThreshold = roundDuration * 0.25;
   const slowThreshold = roundDuration * 0.6;
   const speedMult = time <= critThreshold ? 1.5 : time > slowThreshold ? 0.8 : 1.0;
-
   const comboMult = 1 + Math.min(combo, 10) * 0.1;
   const isUlt = mana >= 100;
   const skillMult = isUlt ? 1.8 : 1.0;
@@ -391,8 +426,7 @@ function calcDamage(time, combo, mana) {
 function resolveRound(winner, time) {
   if (roundResolved) return;
   roundResolved = true;
-  clearInterval(timerInterval);
-  clearTimeout(botTimeout);
+  clearActiveTimers();
 
   document.querySelectorAll('.option-btn').forEach((btn, idx) => {
     btn.disabled = true;
@@ -432,19 +466,17 @@ function resolveRound(winner, time) {
 
   updateStatsUI();
 
-  // Kiểm tra điều kiện kết thúc do hết HP
-  if (bot.hp <= 0) return setTimeout(() => endGame(true, 'Bạn đã hạ gục đối thủ!'), 1200);
-  if (player.hp <= 0) return setTimeout(() => endGame(false, 'Bạn đã bị hạ gục!'), 1200);
+  if (bot.hp <= 0) return setTimeout(() => endGame(true, `Bạn đã hạ gục đối thủ sau ${round} từ!`), 1200);
+  if (player.hp <= 0) return setTimeout(() => endGame(false, `Bạn đã bị hạ gục ở từ thứ ${round}!`), 1200);
 
-  // Kiểm tra điều kiện kết thúc do đạt giới hạn số hiệp
-  if (maxRounds > 0 && round >= maxRounds) {
+  if (computedMaxRounds > 0 && round >= computedMaxRounds) {
     return setTimeout(() => {
       if (player.hp > bot.hp) {
-        endGame(true, `Hết ${maxRounds} hiệp! Bạn thắng nhờ hơn máu (${player.hp} HP vs ${bot.hp} HP).`);
+        endGame(true, `Hoàn thành ${computedMaxRounds} từ! Bạn thắng nhờ hơn máu (${player.hp} HP vs ${bot.hp} HP).`);
       } else if (player.hp < bot.hp) {
-        endGame(false, `Hết ${maxRounds} hiệp! Bạn thua vì ít máu hơn (${player.hp} HP vs ${bot.hp} HP).`);
+        endGame(false, `Hoàn thành ${computedMaxRounds} từ! Bạn thua vì ít máu hơn (${player.hp} HP vs ${bot.hp} HP).`);
       } else {
-        endGame(true, `Hết ${maxRounds} hiệp! Hai bên hòa nhau với ${player.hp} HP.`);
+        endGame(true, `Hoàn thành ${computedMaxRounds} từ! Hai bên hòa nhau với ${player.hp} HP.`);
       }
     }, 1200);
   }
@@ -453,18 +485,13 @@ function resolveRound(winner, time) {
   setTimeout(startRound, 1800);
 }
 
-
-// ============================================================================
-// PHẦN 8 [COMBAT]: MÀN HÌNH KẾT THÚC & ÔN TẬP TỪ SAI
-// ============================================================================
 function endGame(isWin, reasonText) {
-  document.getElementById('combat-screen').classList.add('hidden');
-  document.getElementById('gameover-screen').classList.remove('hidden');
+  showOnlyScreen('gameover-screen');
 
   const titleEl = document.getElementById('result-title');
   titleEl.textContent = isWin ? '🏆 CHIẾN THẮNG!' : '💀 THẤT BẠI!';
   titleEl.style.color = isWin ? '#34d399' : '#f43f5e';
-  document.getElementById('result-desc').textContent = reasonText || `Trận đấu kết thúc sau ${round} hiệp.`;
+  document.getElementById('result-desc').textContent = reasonText;
 
   const wrongBox = document.getElementById('wrong-words-box');
   const wrongList = document.getElementById('wrong-words-list');

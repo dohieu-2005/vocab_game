@@ -8,16 +8,80 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
 </head>
 <body>
+  <div class="christmas-lights" aria-hidden="true"></div>
+
   <div class="game-container">
-    
-    <!-- MÀN HÌNH 1: SẢNH CHỜ (LOBBY) -->
-    <div id="lobby-screen" class="screen">
-      <h1 class="title">🦖 ĐẤU TRƯỜNG KHỦNG LONG GIÁNG SINH 🎄</h1>
+    <div class="icicle-corner icicle-left" aria-hidden="true"></div>
+    <div class="icicle-corner icicle-right" aria-hidden="true"></div>
+
+    <!-- MÀN HÌNH 0: CHỌN CHẾ ĐỘ (PvE / PvP) -->
+    <div id="mode-screen" class="screen mode-bg-screen">
+      <div class="festive-banner">
+        <div class="banner-bells">🔔🎄🔔</div>
+        <h1 class="title">ĐẤU TRƯỜNG KHỦNG LONG GIÁNG SINH</h1>
+      </div>
+      <p class="subtitle">CHỌN CHẾ ĐỘ CHIẾN ĐẤU</p>
+
+      <div class="mode-cards-grid">
+        <button type="button" id="select-pve-btn" class="mode-card mode-pve">
+          <div class="mode-card-inner">
+            <div class="mode-heading">PvE</div>
+            <div class="mode-art-slot">
+              <img src="pve.png" alt="Khủng long tuyết PvE" class="mode-cutout-img" />
+            </div>
+            <div class="mode-desc">Đấu với Bot - Khủng long tuyết</div>
+          </div>
+        </button>
+
+        <button type="button" id="select-pvp-btn" class="mode-card mode-pvp">
+          <div class="mode-card-inner">
+            <div class="mode-heading">PvP</div>
+            <div class="mode-art-slot">
+              <img src="pvp.png" alt="Đối đầu khủng long PvP" class="mode-cutout-img" />
+            </div>
+            <div class="mode-desc">Đấu 2 người chơi - Thách đấu bạn bè</div>
+          </div>
+        </button>
+      </div>
+
+      <div class="mode-footer-bar">
+        <span class="mode-hint">Chế độ hiện tại: <strong id="selected-mode-label">PvE (Đấu với Bot)</strong></span>
+      </div>
+    </div>
+
+    <!-- MÀN HÌNH PHỤ PvP: ĐỂ TRỐNG CHỜ CẬP NHẬT SERVER NHIỀU MÁY -->
+    <div id="pvp-placeholder-screen" class="screen hidden">
+      <div class="festive-banner">
+        <div class="banner-bells">🔔🎄🔔</div>
+        <h2 class="title">ĐẤU TRƯỜNG PvP NHIỀU MÁY</h2>
+      </div>
+      <p class="subtitle">CHẾ ĐỘ ĐẤU TRỰC TUYẾN ĐA THIẾT BỊ</p>
+
+      <div class="pvp-empty-box">
+        <div class="pvp-empty-icon" aria-hidden="true">🌐⚔️🎄</div>
+        <h3>Chế độ PvP nhiều máy đang để trống chờ nâng cấp Server</h3>
+        <p>Khu vực này đã được tách riêng để tích hợp phòng đấu, đồng bộ câu hỏi và sát thương thời gian thực giữa nhiều máy.</p>
+        <div id="pvp-server-slot" class="pvp-server-slot" data-pvp-ready="false">
+          Trạng thái: Chưa kết nối Server (Sẵn sàng gắn Socket / WebSocket)
+        </div>
+      </div>
+
+      <div class="lobby-back-row">
+        <button type="button" id="pvp-back-btn" class="back-pill-btn">◀ Trở về</button>
+      </div>
+    </div>
+
+    <!-- MÀN HÌNH 1: SẢNH CHỜ CÀI ĐẶT PvE (LOBBY) -->
+    <div id="lobby-screen" class="screen hidden">
+      <div class="festive-banner">
+        <div class="banner-bells">🔔🎄🔔</div>
+        <h2 class="title">SẢNH CHỜ PvE - ĐẤU VỚI BOT</h2>
+      </div>
       <p class="subtitle">Bộ đề hiện tại: <strong id="deck-name">Bộ mẫu Anh - Nhật (8 từ)</strong></p>
 
       <!-- Nạp file Word -->
       <div class="upload-box">
-        <label for="word-file">📂 Nạp file Word (.docx - Bảng 2 cột: Từ vựng | Nghĩa):</label>
+        <label for="word-file">📄 Nạp file Word (.docx - Bảng 2 cột: Từ vựng | Nghĩa)</label>
         <input type="file" id="word-file" accept=".docx" />
         <p id="upload-status" class="status-text"></p>
       </div>
@@ -25,7 +89,7 @@
       <!-- Xem & Chọn từ vựng muốn học -->
       <div class="vocab-selector-box">
         <div class="vocab-selector-header">
-          <span>📋 Danh sách từ học (<b id="selected-count">8</b>/<b id="total-count">8</b> từ được chọn)</span>
+          <span>⭐ Danh sách từ học (<b id="selected-count">8</b>/<b id="total-count">8</b> từ được chọn)</span>
           <div class="vocab-actions">
             <button type="button" id="select-all-btn" class="mini-btn">Chọn tất cả</button>
             <button type="button" id="deselect-all-btn" class="mini-btn">Bỏ chọn hết</button>
@@ -35,32 +99,43 @@
         <p id="vocab-warning" class="warning-text hidden">⚠️ Vui lòng chọn ít nhất 4 từ vựng để bắt đầu!</p>
       </div>
 
-      <!-- Cài đặt trận đấu: Số hiệp & Thời gian suy nghĩ -->
+      <!-- Cài đặt trận đấu: Chỉnh máu & Số hiệp -->
       <div class="settings-grid">
         <div class="setting-item">
-          <label for="max-rounds-select">🏆 Số hiệp đấu:</label>
-          <select id="max-rounds-select" class="custom-select">
-            <option value="5">5 Hiệp (Đánh nhanh)</option>
-            <option value="10" selected>10 Hiệp (Tiêu chuẩn)</option>
-            <option value="15">15 Hiệp (Kéo dài)</option>
-            <option value="0">Vô tận (Đến khi hết HP)</option>
+          <label for="hp-mode-select">❤️ Lượng máu (HP): <b id="hp-preview-label">960 HP</b></label>
+          <select id="hp-mode-select" class="custom-select">
+            <option value="AUTO" selected>Tự động theo số từ (Khuyên dùng)</option>
+            <option value="1000">1000 HP (Nhanh)</option>
+            <option value="2000">2000 HP (Vừa)</option>
+            <option value="3000">3000 HP (Trâu)</option>
+            <option value="5000">5000 HP (Siêu trâu)</option>
           </select>
         </div>
 
         <div class="setting-item">
-          <label for="round-time-input">⏱️ Thời gian suy nghĩ: <b id="round-time-label">10</b> giây</label>
-          <input type="range" id="round-time-input" min="5" max="30" step="1" value="10" class="custom-range" />
-          <div class="range-marks">
-            <span>5s</span>
-            <span>15s</span>
-            <span>30s</span>
-          </div>
+          <label for="max-rounds-select">🏆 Số hiệp đấu:</label>
+          <select id="max-rounds-select" class="custom-select">
+            <option value="AUTO" selected>Đủ hết số từ đã chọn</option>
+            <option value="10">10 Hiệp</option>
+            <option value="20">20 Hiệp</option>
+            <option value="0">Vô tận (Đến khi hết HP)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Thanh chỉnh thời gian suy nghĩ phong cách Candy Cane -->
+      <div class="slider-section">
+        <label for="round-time-input">⏱️ Thời gian suy nghĩ mỗi từ: <b id="round-time-label">10 giây</b></label>
+        <input type="range" id="round-time-input" min="5" max="30" step="1" value="10" class="candy-range" />
+        <div class="range-marks">
+          <span>5s (Phản xạ)</span>
+          <span>15s (Tiêu chuẩn)</span>
+          <span>30s (Thong thả)</span>
         </div>
       </div>
 
       <!-- Chọn độ khó Bot -->
       <div class="difficulty-box">
-        <p>🤖 Chọn độ khó của Bot:</p>
         <div class="diff-buttons">
           <button type="button" class="diff-btn" data-level="EASY">Tập sự (Chậm)</button>
           <button type="button" class="diff-btn active" data-level="MEDIUM">Thành thạo (Vừa)</button>
@@ -68,13 +143,17 @@
         </div>
       </div>
 
-      <button type="button" id="start-btn" class="primary-btn">VÀO TRẬN NGAY</button>
+      <button type="button" id="start-btn" class="primary-btn">🌿 VÀO TRẬN NGAY 🌿</button>
+
+      <div class="lobby-back-row">
+        <button type="button" id="back-to-mode-btn" class="back-pill-btn">◀ Trở về</button>
+      </div>
     </div>
 
-    <!-- MÀN HÌNH 2: SÂN ĐẤU (COMBAT) -->
+    <!-- MÀN HÌNH 2: SÂN ĐẤU PvE (COMBAT) -->
     <div id="combat-screen" class="screen hidden">
       <div class="top-bar">
-        <span class="badge" id="round-badge">HIỆP 1 / 10</span>
+        <span class="badge" id="round-badge">HIỆP 1 / 8</span>
         <span id="timer-text" class="timer">10.0s</span>
       </div>
 
@@ -136,15 +215,14 @@
     <div id="gameover-screen" class="screen hidden">
       <h1 id="result-title" class="title">CHIẾN THẮNG!</h1>
       <p id="result-desc" class="subtitle">Trận đấu kết thúc sau 5 hiệp.</p>
-      
+
       <div id="wrong-words-box" class="wrong-box hidden">
         <h3>Từ vựng bạn làm sai (cần ôn lại):</h3>
         <ul id="wrong-words-list"></ul>
       </div>
 
-      <button type="button" id="restart-btn" class="primary-btn">QUAY VỀ SẢNH</button>
+      <button type="button" id="restart-btn" class="primary-btn">QUAY VỀ CHỌN CHẾ ĐỘ</button>
     </div>
-
   </div>
 
   <script src="script.js"></script>
