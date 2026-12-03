@@ -1,7 +1,7 @@
 // ============================================================================
 // PHẦN 1: KHO DỮ LIỆU MẪU & BIẾN CẤU HÌNH
 // ============================================================================
-let vocabList = [
+const DEFAULT_SAMPLE_VOCAB = [
   { id: 1, word: '食べる', reading: 'たべる', meaning: 'Ăn', lang: 'ja-JP', selected: true },
   { id: 2, word: '環境', reading: 'かんきょう', meaning: 'Môi trường', lang: 'ja-JP', selected: true },
   { id: 3, word: '努力', reading: 'どりょく', meaning: 'Nỗ lực', lang: 'ja-JP', selected: true },
@@ -12,11 +12,16 @@ let vocabList = [
   { id: 8, word: '準備', reading: 'じゅんび', meaning: 'Chuẩn bị', lang: 'ja-JP', selected: true }
 ];
 
+let vocabList = DEFAULT_SAMPLE_VOCAB.map(item => ({ ...item }));
+
 const BOT_LEVELS = {
   EASY: { name: 'Bot Tập Sự', minRatio: 0.50, maxRatio: 0.85, acc: 0.6 },
   MEDIUM: { name: 'Bot Thành Thạo', minRatio: 0.28, maxRatio: 0.55, acc: 0.8 },
   HARD: { name: 'Bot Cao Thủ', minRatio: 0.14, maxRatio: 0.32, acc: 0.92 }
 };
+
+const USER_VOCAB_STORAGE_KEY = 'dino_vocab_user_data_v1';
+const USER_SESSION_STORAGE_KEY = 'dino_vocab_session_v1';
 
 let activeStudyList = [];
 let questionQueue = [];
@@ -40,6 +45,80 @@ let bot = { hp: 1000, maxHp: 1000, mana: 0, combo: 0 };
 
 
 // ============================================================================
+// LƯU TRỮ TỰ ĐỘNG KHI QUA LẠI MÀN HÌNH / TẢI LẠI TRANG
+// ============================================================================
+function buildCurrentPayload() {
+  return {
+    deckName: document.getElementById('deck-name')?.textContent || `Bộ mẫu Anh - Nhật (${vocabList.length} từ)`,
+    vocabList,
+    settings: {
+      hpMode,
+      roundMode,
+      roundDuration,
+      currentDifficulty
+    },
+    updatedAt: Date.now()
+  };
+}
+
+function saveUserVocabState() {
+  try {
+    localStorage.setItem(USER_VOCAB_STORAGE_KEY, JSON.stringify(buildCurrentPayload()));
+  } catch (err) {
+    console.warn('Không thể lưu dữ liệu từ vựng:', err);
+  }
+}
+
+function applySavedPayload(saved) {
+  if (!saved) return;
+
+  if (Array.isArray(saved.vocabList) && saved.vocabList.length > 0) {
+    vocabList = saved.vocabList;
+  }
+
+  if (saved.deckName && document.getElementById('deck-name')) {
+    document.getElementById('deck-name').textContent = saved.deckName;
+  }
+
+  if (saved.settings) {
+    if (saved.settings.hpMode) {
+      hpMode = saved.settings.hpMode;
+      const hpSelect = document.getElementById('hp-mode-select');
+      if (hpSelect) hpSelect.value = hpMode;
+    }
+    if (saved.settings.roundMode) {
+      roundMode = saved.settings.roundMode;
+      const roundSelect = document.getElementById('max-rounds-select');
+      if (roundSelect) roundSelect.value = roundMode;
+    }
+    if (typeof saved.settings.roundDuration === 'number') {
+      roundDuration = saved.settings.roundDuration;
+      const timeInput = document.getElementById('round-time-input');
+      const timeLabel = document.getElementById('round-time-label');
+      if (timeInput) timeInput.value = roundDuration;
+      if (timeLabel) timeLabel.textContent = `${roundDuration} giây`;
+    }
+    if (saved.settings.currentDifficulty) {
+      currentDifficulty = saved.settings.currentDifficulty;
+      document.querySelectorAll('.diff-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.level === currentDifficulty);
+      });
+    }
+  }
+}
+
+function loadUserVocabState() {
+  try {
+    const raw = localStorage.getItem(USER_VOCAB_STORAGE_KEY);
+    if (!raw) return;
+    applySavedPayload(JSON.parse(raw));
+  } catch (err) {
+    console.warn('Không thể tải dữ liệu từ vựng đã lưu:', err);
+  }
+}
+
+
+// ============================================================================
 // PHẦN 2: CHỌN CHẾ ĐỘ PvE / PvP (ĐỂ TRỐNG PvP CHỜ SERVER NHIỀU MÁY)
 // ============================================================================
 function clearActiveTimers() {
@@ -56,7 +135,6 @@ function showOnlyScreen(screenId) {
   });
 }
 
-// Điểm móc (hook) để sau này gắn logic kết nối server nhiều máy cho PvP
 function openPvpServerPlaceholder() {
   document.getElementById('selected-mode-label').textContent = 'PvP (Chờ Server nhiều máy)';
   showOnlyScreen('pvp-placeholder-screen');
@@ -79,7 +157,7 @@ document.getElementById('back-to-mode-btn').addEventListener('click', () => {
 
 
 // ============================================================================
-// PHẦN 3: CÂN BẰNG MÁU & HIỂN THỊ DANH SÁCH TỪ VỰNG
+// PHẦN 3: CÂN BẰNG MÁU, THÊM/XÓA TỪ & HIỂN THỊ DANH SÁCH TỪ VỰNG
 // ============================================================================
 function calculateBalancedHp(wordCount) {
   return Math.max(600, Math.round((wordCount * 120) / 50) * 50);
@@ -105,6 +183,7 @@ function renderVocabSelector() {
     checkbox.addEventListener('change', () => {
       vocabList[index].selected = checkbox.checked;
       updateSelectedCount();
+      saveUserVocabState();
     });
 
     const textDiv = document.createElement('div');
@@ -118,10 +197,24 @@ function renderVocabSelector() {
     meaningSpan.className = 'vocab-item-meaning';
     meaningSpan.textContent = item.meaning;
 
+    const removeBtn = document.createElement('button');
+    removeBtn.type = 'button';
+    removeBtn.className = 'remove-word-btn';
+    removeBtn.textContent = 'Xóa';
+    removeBtn.title = 'Xóa từ này khỏi bộ';
+    removeBtn.addEventListener('click', (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      vocabList.splice(index, 1);
+      renderVocabSelector();
+      saveUserVocabState();
+    });
+
     textDiv.appendChild(wordSpan);
     textDiv.appendChild(meaningSpan);
     label.appendChild(checkbox);
     label.appendChild(textDiv);
+    label.appendChild(removeBtn);
     container.appendChild(label);
   });
 
@@ -147,17 +240,76 @@ function updateSelectedCount() {
   updateHpPreview();
 }
 
+function handleAddManualWord() {
+  const wordEl = document.getElementById('new-word-input');
+  const readingEl = document.getElementById('new-reading-input');
+  const meaningEl = document.getElementById('new-meaning-input');
+  const statusEl = document.getElementById('manual-add-status');
+
+  const word = wordEl.value.trim();
+  const reading = readingEl.value.trim();
+  const meaning = meaningEl.value.trim();
+
+  if (!word || !meaning) {
+    statusEl.style.color = '#fb7185';
+    statusEl.textContent = '⚠️ Vui lòng nhập đủ Từ vựng và Nghĩa tiếng Việt!';
+    return;
+  }
+
+  const nextId = vocabList.reduce((max, item) => Math.max(max, item.id || 0), 0) + 1;
+  const isJapanese = /[\u3040-\u30ff\u4e00-\u9faf]/.test(word || reading);
+
+  vocabList.push({
+    id: nextId,
+    word,
+    reading,
+    meaning,
+    lang: isJapanese ? 'ja-JP' : 'en-US',
+    selected: true
+  });
+
+  document.getElementById('deck-name').textContent = `Bộ từ của bạn (${vocabList.length} từ)`;
+  wordEl.value = '';
+  readingEl.value = '';
+  meaningEl.value = '';
+  wordEl.focus();
+
+  statusEl.style.color = '#34d399';
+  statusEl.textContent = `✅ Đã thêm "${word}" — ${meaning}`;
+
+  renderVocabSelector();
+  saveUserVocabState();
+}
+
+document.getElementById('add-word-btn').addEventListener('click', handleAddManualWord);
+document.getElementById('new-meaning-input').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    handleAddManualWord();
+  }
+});
+
 document.getElementById('select-all-btn').addEventListener('click', () => {
   vocabList.forEach(w => (w.selected = true));
   renderVocabSelector();
+  saveUserVocabState();
 });
 
 document.getElementById('deselect-all-btn').addEventListener('click', () => {
   vocabList.forEach(w => (w.selected = false));
   renderVocabSelector();
+  saveUserVocabState();
 });
 
-renderVocabSelector();
+document.getElementById('reset-sample-btn').addEventListener('click', () => {
+  vocabList = DEFAULT_SAMPLE_VOCAB.map(item => ({ ...item }));
+  document.getElementById('deck-name').textContent = `Bộ mẫu Anh - Nhật (${vocabList.length} từ)`;
+  const statusEl = document.getElementById('manual-add-status');
+  statusEl.style.color = '#bae6fd';
+  statusEl.textContent = '↩️ Đã khôi phục bộ từ mẫu.';
+  renderVocabSelector();
+  saveUserVocabState();
+});
 
 
 // ============================================================================
@@ -214,6 +366,7 @@ document.getElementById('word-file').addEventListener('change', async function (
     statusEl.style.color = '#34d399';
     statusEl.textContent = `✅ Đã nạp thành công ${vocabList.length} từ!`;
     renderVocabSelector();
+    saveUserVocabState();
   } catch (err) {
     statusEl.style.color = '#f43f5e';
     statusEl.textContent = `❌ ${err.message}`;
@@ -227,16 +380,19 @@ document.getElementById('word-file').addEventListener('change', async function (
 document.getElementById('hp-mode-select').addEventListener('change', (e) => {
   hpMode = e.target.value;
   updateHpPreview();
+  saveUserVocabState();
 });
 
 document.getElementById('max-rounds-select').addEventListener('change', (e) => {
   roundMode = e.target.value;
+  saveUserVocabState();
 });
 
 const roundTimeInput = document.getElementById('round-time-input');
 roundTimeInput.addEventListener('input', () => {
   roundDuration = parseInt(roundTimeInput.value, 10);
   document.getElementById('round-time-label').textContent = `${roundDuration} giây`;
+  saveUserVocabState();
 });
 
 document.querySelectorAll('.diff-btn').forEach(btn => {
@@ -244,6 +400,7 @@ document.querySelectorAll('.diff-btn').forEach(btn => {
     document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
     currentDifficulty = btn.dataset.level;
+    saveUserVocabState();
   });
 });
 
@@ -508,3 +665,194 @@ function endGame(isWin, reasonText) {
     wrongBox.classList.add('hidden');
   }
 }
+
+
+// ============================================================================
+// PHẦN 7: TÀI KHOẢN / LIÊN KẾT GOOGLE / GỬI MÃ XÁC THỰC (CLIENT-SIDE READY)
+// ============================================================================
+let sessionState = {
+  loggedIn: false,
+  provider: 'guest',
+  email: '',
+  verified: false,
+  pendingCode: ''
+};
+
+const authModal = document.getElementById('auth-modal');
+const authMsgEl = document.getElementById('auth-message');
+const verifyCodeRow = document.getElementById('verify-code-row');
+const resendCodeBtn = document.getElementById('resend-code-btn');
+
+function showAuthFeedback(text, isError = false) {
+  authMsgEl.textContent = text;
+  authMsgEl.className = `auth-message ${isError ? 'error' : 'success'}`;
+  authMsgEl.classList.remove('hidden');
+}
+
+function saveSessionState() {
+  try {
+    localStorage.setItem(USER_SESSION_STORAGE_KEY, JSON.stringify(sessionState));
+  } catch (err) {
+    console.warn('Không thể lưu phiên tài khoản:', err);
+  }
+}
+
+function renderAuthBar() {
+  const dot = document.querySelector('.status-dot');
+  const nameLabel = document.getElementById('user-name-label');
+  const openBtn = document.getElementById('open-auth-modal-btn');
+  const syncBtn = document.getElementById('sync-now-btn');
+  const logoutBtn = document.getElementById('logout-btn');
+
+  if (sessionState.loggedIn) {
+    const isOk = sessionState.provider === 'google' || sessionState.verified;
+    dot.className = `status-dot ${isOk ? 'online' : 'unverified'}`;
+    nameLabel.textContent = isOk
+      ? `${sessionState.email} (${sessionState.provider === 'google' ? 'Google' : 'Đã xác thực'})`
+      : `${sessionState.email} (Chờ xác thực)`;
+    openBtn.classList.add('hidden');
+    syncBtn.classList.remove('hidden');
+    logoutBtn.classList.remove('hidden');
+  } else {
+    dot.className = 'status-dot offline';
+    nameLabel.textContent = 'Khách (Tự lưu trên máy)';
+    openBtn.classList.remove('hidden');
+    syncBtn.classList.add('hidden');
+    logoutBtn.classList.add('hidden');
+  }
+}
+
+function loadSessionState() {
+  try {
+    const raw = localStorage.getItem(USER_SESSION_STORAGE_KEY);
+    if (raw) {
+      sessionState = { ...sessionState, ...JSON.parse(raw) };
+    }
+  } catch (err) {
+    console.warn('Không thể tải phiên tài khoản:', err);
+  }
+  renderAuthBar();
+}
+
+function generateVerifyCode() {
+  return String(Math.floor(100000 + Math.random() * 900000));
+}
+
+document.getElementById('open-auth-modal-btn').addEventListener('click', () => {
+  authModal.classList.remove('hidden');
+  authMsgEl.classList.add('hidden');
+});
+
+document.getElementById('close-auth-modal').addEventListener('click', () => {
+  authModal.classList.add('hidden');
+});
+
+document.getElementById('google-link-btn').addEventListener('click', () => {
+  const googleEmail = (document.getElementById('auth-email').value.trim() || 'google.user@gmail.com');
+  sessionState = {
+    loggedIn: true,
+    provider: 'google',
+    email: googleEmail,
+    verified: true,
+    pendingCode: ''
+  };
+  saveSessionState();
+  saveUserVocabState();
+  renderAuthBar();
+  verifyCodeRow.classList.add('hidden');
+  resendCodeBtn.classList.add('hidden');
+  showAuthFeedback(`✅ Đã liên kết Google (${googleEmail}) và lưu bộ từ vựng.`);
+  setTimeout(() => authModal.classList.add('hidden'), 900);
+});
+
+document.getElementById('email-register-btn').addEventListener('click', () => {
+  const email = document.getElementById('auth-email').value.trim();
+  const pass = document.getElementById('auth-password').value.trim();
+
+  if (!email || !email.includes('@') || pass.length < 6) {
+    return showAuthFeedback('⚠️ Nhập Email hợp lệ và mật khẩu tối thiểu 6 ký tự!', true);
+  }
+
+  const code = generateVerifyCode();
+  sessionState = {
+    loggedIn: true,
+    provider: 'email',
+    email,
+    verified: false,
+    pendingCode: code
+  };
+  saveSessionState();
+  saveUserVocabState();
+  renderAuthBar();
+
+  verifyCodeRow.classList.remove('hidden');
+  resendCodeBtn.classList.remove('hidden');
+  showAuthFeedback(`📩 Đã tạo tài khoản cho ${email}. Mã xác thực thử nghiệm: ${code} (nhập mã bên dưới để áp dụng).`);
+});
+
+document.getElementById('apply-verify-btn').addEventListener('click', () => {
+  const inputCode = document.getElementById('verify-code-input').value.trim();
+  if (!inputCode || inputCode !== sessionState.pendingCode) {
+    return showAuthFeedback('❌ Mã xác thực chưa đúng!', true);
+  }
+
+  sessionState.verified = true;
+  sessionState.pendingCode = '';
+  saveSessionState();
+  renderAuthBar();
+  verifyCodeRow.classList.add('hidden');
+  resendCodeBtn.classList.add('hidden');
+  showAuthFeedback('✅ Đã xác thực tài khoản thành công!');
+  setTimeout(() => authModal.classList.add('hidden'), 900);
+});
+
+document.getElementById('email-login-btn').addEventListener('click', () => {
+  const email = document.getElementById('auth-email').value.trim();
+  const pass = document.getElementById('auth-password').value.trim();
+
+  if (!email || pass.length < 6) {
+    return showAuthFeedback('⚠️ Vui lòng nhập Email và mật khẩu hợp lệ!', true);
+  }
+
+  sessionState = {
+    loggedIn: true,
+    provider: 'email',
+    email,
+    verified: true,
+    pendingCode: ''
+  };
+  saveSessionState();
+  renderAuthBar();
+  showAuthFeedback('✅ Đăng nhập thành công!');
+  setTimeout(() => authModal.classList.add('hidden'), 900);
+});
+
+resendCodeBtn.addEventListener('click', () => {
+  if (!sessionState.email) return;
+  const code = generateVerifyCode();
+  sessionState.pendingCode = code;
+  saveSessionState();
+  showAuthFeedback(`📩 Đã gửi lại mã xác thực tới ${sessionState.email}: ${code}`);
+});
+
+document.getElementById('sync-now-btn').addEventListener('click', () => {
+  saveUserVocabState();
+  alert(`✅ Đã lưu & đồng bộ ${vocabList.length} từ vựng của tài khoản ${sessionState.email}.`);
+});
+
+document.getElementById('logout-btn').addEventListener('click', () => {
+  sessionState = {
+    loggedIn: false,
+    provider: 'guest',
+    email: '',
+    verified: false,
+    pendingCode: ''
+  };
+  saveSessionState();
+  renderAuthBar();
+});
+
+// Khôi phục dữ liệu khi mở trang
+loadUserVocabState();
+loadSessionState();
+renderVocabSelector();

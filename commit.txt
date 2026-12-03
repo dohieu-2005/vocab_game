@@ -1,0 +1,7 @@
+1:
+git add .
+git commit -m "Cap nhat giao dien va hinh anh"
+
+
+2:
+git push

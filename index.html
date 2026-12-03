@@ -14,6 +14,19 @@
     <div class="icicle-corner icicle-left" aria-hidden="true"></div>
     <div class="icicle-corner icicle-right" aria-hidden="true"></div>
 
+    <!-- THANH TÀI KHOẢN & ĐỒNG BỘ -->
+    <div class="auth-top-bar">
+      <div id="user-info-display" class="user-badge">
+        <span class="status-dot offline" aria-hidden="true"></span>
+        <span id="user-name-label">Khách (Tự lưu trên máy)</span>
+      </div>
+      <div class="auth-actions">
+        <button type="button" id="open-auth-modal-btn" class="auth-btn primary-auth">👤 Tài khoản / Liên kết</button>
+        <button type="button" id="sync-now-btn" class="auth-btn secondary-auth hidden" title="Đồng bộ dữ liệu">🔄 Đồng bộ</button>
+        <button type="button" id="logout-btn" class="auth-btn danger-auth hidden">Đăng xuất</button>
+      </div>
+    </div>
+
     <!-- MÀN HÌNH 0: CHỌN CHẾ ĐỘ (PvE / PvP) -->
     <div id="mode-screen" class="screen mode-bg-screen">
       <div class="festive-banner">
@@ -86,6 +99,18 @@
         <p id="upload-status" class="status-text"></p>
       </div>
 
+      <!-- Thêm từ vựng thủ công -->
+      <div class="manual-add-box">
+        <div class="manual-add-title">✍️ Thêm từ vựng mới vào bộ hiện tại</div>
+        <div class="manual-add-form">
+          <input type="text" id="new-word-input" class="manual-input" placeholder="Từ vựng (VD: 勉強 hoặc Horizon)" />
+          <input type="text" id="new-reading-input" class="manual-input" placeholder="Cách đọc (VD: べんきょう - tùy chọn)" />
+          <input type="text" id="new-meaning-input" class="manual-input" placeholder="Nghĩa tiếng Việt (VD: Học tập)" />
+          <button type="button" id="add-word-btn" class="mini-btn add-word-btn">+ Thêm từ</button>
+        </div>
+        <p id="manual-add-status" class="status-text"></p>
+      </div>
+
       <!-- Xem & Chọn từ vựng muốn học -->
       <div class="vocab-selector-box">
         <div class="vocab-selector-header">
@@ -93,6 +118,7 @@
           <div class="vocab-actions">
             <button type="button" id="select-all-btn" class="mini-btn">Chọn tất cả</button>
             <button type="button" id="deselect-all-btn" class="mini-btn">Bỏ chọn hết</button>
+            <button type="button" id="reset-sample-btn" class="mini-btn">Bộ mẫu</button>
           </div>
         </div>
         <div id="vocab-list-container" class="vocab-list-container"></div>
@@ -222,6 +248,39 @@
       </div>
 
       <button type="button" id="restart-btn" class="primary-btn">QUAY VỀ CHỌN CHẾ ĐỘ</button>
+    </div>
+  </div>
+
+  <!-- MODAL TẠO TÀI KHOẢN / LIÊN KẾT GOOGLE / GỬI MÃ XÁC THỰC -->
+  <div id="auth-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+    <div class="modal-box">
+      <button type="button" id="close-auth-modal" class="close-modal-btn" aria-label="Đóng">✖</button>
+      <h3 id="auth-modal-title" class="modal-title">🎄 TÀI KHOẢN & LIÊN KẾT 🎄</h3>
+      <p class="modal-subtitle">Liên kết Google hoặc đăng ký Email nhận mã / link xác thực</p>
+
+      <button type="button" id="google-link-btn" class="google-btn">
+        <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" />
+        <span>Tiếp tục / Liên kết với Google</span>
+      </button>
+
+      <div class="divider"><span>HOẶC DÙNG EMAIL</span></div>
+
+      <div class="auth-form">
+        <input type="email" id="auth-email" class="auth-input" placeholder="Nhập Email (VD: ten@gmail.com)" autocomplete="email" />
+        <input type="password" id="auth-password" class="auth-input" placeholder="Mật khẩu (tối thiểu 6 ký tự)" autocomplete="current-password" />
+        <div class="auth-form-btns">
+          <button type="button" id="email-login-btn" class="mini-btn login-submit-btn">Đăng nhập</button>
+          <button type="button" id="email-register-btn" class="mini-btn register-submit-btn">Tạo Acc & Gửi Mail</button>
+        </div>
+      </div>
+
+      <div id="verify-code-row" class="verify-code-row hidden">
+        <input type="text" id="verify-code-input" class="auth-input" placeholder="Nhập mã xác thực 6 số (nếu có)" maxlength="8" />
+        <button type="button" id="apply-verify-btn" class="mini-btn apply-verify-btn">Xác nhận mã</button>
+      </div>
+
+      <div id="auth-message" class="auth-message hidden"></div>
+      <button type="button" id="resend-code-btn" class="resend-link hidden">📩 Gửi lại mail / mã xác thực</button>
     </div>
   </div>
 
