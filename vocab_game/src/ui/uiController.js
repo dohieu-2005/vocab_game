@@ -9,14 +9,101 @@ import { getVocabList, updateHpPreview } from '../vocabulary/vocabManager.js';
 import { startPveMatch } from '../combat/combatEngine.js';
 import { sendPvpMessage } from '../multiplayer/pvpClient.js';
 
-export function speak(text, lang) {
-  if ('speechSynthesis' in window) {
-    window.speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = lang;
-    window.speechSynthesis.speak(u);
+let cachedVoices = [];
+
+function refreshSpeechVoices() {
+  if (!('speechSynthesis' in window)) return [];
+  cachedVoices = window.speechSynthesis.getVoices() || [];
+  return cachedVoices;
+}
+
+if ('speechSynthesis' in window) {
+  refreshSpeechVoices();
+  if (typeof window.speechSynthesis.addEventListener === 'function') {
+    window.speechSynthesis.addEventListener('voiceschanged', refreshSpeechVoices);
+  } else {
+    window.speechSynthesis.onvoiceschanged = refreshSpeechVoices;
   }
 }
+
+function detectSpeechConfig(rawText, hintLang = '') {
+  const text = String(rawText || '').trim();
+  const hasJapanese = /[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9faf\uff66-\uff9f]/.test(text);
+  const normalizedHint = String(hintLang || '').toLowerCase();
+
+  if (hasJapanese || normalizedHint.startsWith('ja')) {
+    return {
+      lang: 'ja-JP',
+      candidates: ['ja-JP', 'ja_JP', 'ja'],
+      rate: 0.92,
+      pitch: 1.0
+    };
+  }
+
+  return {
+    lang: 'en-US',
+    candidates: ['en-US', 'en_US', 'en-GB', 'en_GB', 'en'],
+    rate: 0.98,
+    pitch: 1.0
+  };
+}
+
+function pickBestVoice(candidates) {
+  const voices = cachedVoices.length ? cachedVoices : refreshSpeechVoices();
+  if (!voices.length) return null;
+
+  const normalizedCandidates = candidates.map(c => c.toLowerCase().replace('_', '-'));
+
+  for (const cand of normalizedCandidates) {
+    const exactMatches = voices.filter(v => (v.lang || '').toLowerCase().replace('_', '-') === cand);
+    if (exactMatches.length) {
+      const preferred = exactMatches.find(v =>
+        /google|natural|neural|microsoft|kyoko|otoya|samantha|aria/i.test(v.name)
+      );
+      return preferred || exactMatches[0];
+    }
+  }
+
+  for (const cand of normalizedCandidates) {
+    const prefix = cand.split('-')[0];
+    const prefixMatches = voices.filter(v => (v.lang || '').toLowerCase().startsWith(prefix));
+    if (prefixMatches.length) {
+      const preferred = prefixMatches.find(v => /google|natural|neural|microsoft/i.test(v.name));
+      return preferred || prefixMatches[0];
+    }
+  }
+
+  return null;
+}
+
+export function speak(text, lang = '') {
+  const cleanText = String(text || '').trim();
+  if (!cleanText || !('speechSynthesis' in window)) return;
+
+  const config = detectSpeechConfig(cleanText, lang);
+  const utterance = new SpeechSynthesisUtterance(cleanText);
+  utterance.lang = config.lang;
+  utterance.rate = config.rate;
+  utterance.pitch = config.pitch;
+  utterance.volume = 1.0;
+
+  const voice = pickBestVoice(config.candidates);
+  if (voice) {
+    utterance.voice = voice;
+    utterance.lang = voice.lang;
+  }
+
+  window.speechSynthesis.cancel();
+  if (window.speechSynthesis.paused) {
+    window.speechSynthesis.resume();
+  }
+
+  setTimeout(() => {
+    window.speechSynthesis.speak(utterance);
+  }, 30);
+}
+
+export const speakWord = speak;
 
 export function updateStatsUI() {
   const playerHpText = document.getElementById('player-hp-text');
@@ -69,12 +156,13 @@ export function renderQuestionBoard(qData, roundNum) {
     roundBadge.textContent =
       state.computedMaxRounds > 0 ? `HIỆP ${roundNum} / ${state.computedMaxRounds}` : `HIỆP ${roundNum}`;
   }
-  if (wordReading) wordReading.textContent = qData.target.reading || '';
-  if (wordMain) wordMain.textContent = qData.target.word;
+  if (wordReading) wordReading.textContent = qData?.target?.reading || '';
+  if (wordMain) wordMain.textContent = qData?.target?.word || '';
 
   const optionBtns = document.querySelectorAll('.option-btn');
   optionBtns.forEach((btn, idx) => {
-    btn.textContent = `${['A', 'B', 'C', 'D'][idx]}. ${qData.options[idx]}`;
+    const text = qData?.options?.[idx] ?? '';
+    btn.textContent = `${['A', 'B', 'C', 'D'][idx]}. ${text}`;
     btn.className = 'option-btn';
     btn.disabled = false;
   });
@@ -159,8 +247,12 @@ export function initUiEvents() {
   document.getElementById('back-to-mode-btn')?.addEventListener('click', goHomeScreen);
 
   document.getElementById('speak-btn')?.addEventListener('click', () => {
-    if (state.currentQuestion) {
-      speak(state.currentQuestion.target.reading || state.currentQuestion.target.word, state.currentQuestion.target.lang);
+    if (state.currentQuestion?.target) {
+      const target = state.currentQuestion.target;
+      const textToSpeak = target.reading && /[\u4e00-\u9faf]/.test(target.word)
+        ? target.reading
+        : target.word;
+      speak(textToSpeak, target.lang);
     }
   });
 
