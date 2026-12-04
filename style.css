@@ -339,7 +339,7 @@ input::placeholder {
   height: 9%;
   padding: 0 6px;
   z-index: 3;
-  display: flex;
+  display: center;
   align-items: center;
   justify-content: center;
   font-size: clamp(0.64rem, 1.1vw, 0.78rem);
