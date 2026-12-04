@@ -1,0 +1,1118 @@
+/* =====================================================================
+   [CSS-01] CẤU HÌNH FONT & ĐƯỜNG DẪN ẢNH GIAO DIỆN (ĐỔI ẢNH TẠI ĐÂY)
+   ===================================================================== */
+:root {
+  --font-main: "Be Vietnam Pro", "Noto Sans JP", system-ui, -apple-system, sans-serif;
+
+  /* 1. Ảnh nền toàn trang */
+  --img-bg-main: url("ảnh/ui/bg-main.png");
+  /* 2. Ảnh khung thẻ chọn chế độ PvE & PvP */
+  --img-card-pve: url("ảnh/ui/card-pve.png");
+  --img-card-pvp: url("ảnh/ui/card-pvp.png");
+
+  /* 3. Ảnh nút bấm chính (Vào trận ngay, Chơi lại ngay) */
+  --img-btn-primary: url("ảnh/ui/btn-primary.png");
+  --img-btn-primary-hover: url("ảnh/ui/btn-primary-hover.png");
+
+  /* 4. Ảnh nút bấm phụ (Trở về, Quay về trang chủ) */
+  --img-btn-secondary: url("ảnh/ui/btn-secondary.png");
+  --img-btn-secondary-hover: url("ảnh/ui/btn-secondary-hover.png");
+
+  /* 5. Ảnh nút chọn độ khó Bot (Bình thường & Đang chọn) */
+  --img-btn-diff: url("ảnh/ui/btn-diff.png");
+  --img-btn-diff-active: url("ảnh/ui/btn-diff-active.png");
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  font-family: var(--font-main);
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
+  font-family: var(--font-main);
+  font-size: 15px;
+  line-height: 1.4;
+  letter-spacing: 0.01em;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  color: #f8fafc;
+  background-color: #0b1930;
+  background-image: var(--img-bg-main);
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  user-select: none;
+}
+
+button,
+input,
+select,
+textarea,
+option {
+  font-family: var(--font-main);
+  font-size: 0.88rem;
+  line-height: 1.35;
+}
+
+input::placeholder {
+  font-family: var(--font-main);
+  color: #94a3b8;
+  opacity: 0.9;
+}
+
+.hidden {
+  display: none !important;
+  pointer-events: none;
+}
+
+.christmas-lights {
+  display: none;
+}
+
+.game-container {
+  position: relative;
+  width: 100%;
+  max-width: 900px;
+  height: calc(100dvh - 18px);
+  max-height: 780px;
+  margin: 10px auto 8px;
+  padding: 28px 34px 24px;
+  border-radius: 22px;
+  background: rgba(11, 27, 56, 0.78);
+  border: 2px solid rgba(251, 191, 36, 0.45);
+  box-shadow: 0 20px 46px rgba(0, 0, 0, 0.55);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow: hidden;
+}
+
+.icicle-corner {
+  display: none;
+}
+
+/* =====================================================================
+   [CSS-02] KHUNG MÀN HÌNH CON (.screen) & BANNER TIÊU ĐỀ
+   ===================================================================== */
+.screen {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 4px 4px 2px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(251, 191, 36, 0.45) transparent;
+}
+
+.screen::-webkit-scrollbar {
+  width: 5px;
+}
+
+.screen::-webkit-scrollbar-thumb {
+  background: rgba(251, 191, 36, 0.45);
+  border-radius: 999px;
+}
+
+.screen.hidden {
+  display: none !important;
+  pointer-events: none;
+}
+
+.festive-banner {
+  position: relative;
+  flex-shrink: 0;
+  align-self: center;
+  width: fit-content;
+  max-width: 100%;
+  margin-top: 2px;
+  padding: 8px 26px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #b91c1c 0%, #7f1d1d 100%);
+  border: 2px solid #f59e0b;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.banner-bells {
+  display: none;
+}
+
+.title {
+  margin: 0;
+  font-size: clamp(1rem, 2.3vw, 1.45rem);
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  line-height: 1.2;
+  color: #fff3b0;
+  text-transform: uppercase;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
+}
+
+.subtitle {
+  flex-shrink: 0;
+  margin: 0;
+  font-size: 0.88rem;
+  font-weight: 500;
+  line-height: 1.35;
+  color: #cbd5e1;
+  text-align: center;
+}
+
+.subtitle strong {
+  font-weight: 700;
+  color: #fde68a;
+}
+
+/* =====================================================================
+   [CSS-03] MÀN HÌNH CHỌN CHẾ ĐỘ (#mode-screen) - KHỚP 100% BẢNG TÊN PvE & PvP
+   ===================================================================== */
+#mode-screen {
+  justify-content: space-between;
+  gap: 4px;
+  overflow: hidden;
+  padding-bottom: 4px;
+}
+
+#mode-screen .festive-banner {
+  margin-top: 0;
+  box-shadow: none;
+}
+
+.mode-cards-grid {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  align-items: center;
+  justify-items: center;
+  padding: 0 8px;
+}
+
+.mode-card {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  height: 100%;
+  max-height: 465px;
+  width: auto;
+  max-width: 100%;
+  min-height: 0;
+  padding: 0;
+  border: none !important;
+  border-radius: 0;
+  background-color: transparent !important;
+  background-position: center;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  box-shadow: none !important;
+  cursor: pointer;
+  display: flex;
+  align-items: stretch;
+  justify-content: stretch;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), filter 0.22s ease;
+}
+
+.mode-card:hover {
+  transform: translateY(-4px);
+  filter: brightness(1.06);
+}
+
+.mode-card:active {
+  transform: translateY(1px);
+}
+
+.mode-pve {
+  background-image: var(--img-card-pve) !important;
+}
+
+.mode-pvp {
+  background-image: var(--img-card-pvp) !important;
+}
+
+.mode-card-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: none !important;
+  display: block;
+  text-align: center;
+  overflow: hidden;
+}
+
+.mode-heading {
+  position: absolute;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 44%;
+  height: 7.5%;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(1.05rem, 2.1vw, 1.45rem);
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  color: #ffffff;
+  text-shadow:
+    0 2px 4px rgba(0, 0, 0, 0.95),
+    0 0 10px rgba(0, 0, 0, 0.75);
+  pointer-events: none;
+}
+
+.mode-pve .mode-heading {
+  top: 13.6%;
+}
+
+.mode-pvp .mode-heading {
+  top: 14.3%;
+}
+
+.mode-art-slot {
+  position: absolute;
+  top: 22.5%;
+  bottom: 24.5%;
+  left: 16%;
+  right: 16%;
+  z-index: 2;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mode-cutout-img {
+  width: auto;
+  height: 88%;
+  max-width: 88%;
+  max-height: 215px;
+  min-height: 80px;
+  object-fit: contain;
+  transform: translateY(0) scale(1);
+  transform-origin: center bottom;
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), filter 0.24s ease;
+  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.65));
+}
+
+.mode-card:hover .mode-cutout-img,
+.mode-cutout-img:hover {
+  transform: translateY(-8px) scale(1.06);
+  filter: drop-shadow(0 16px 22px rgba(0, 0, 0, 0.8));
+}
+
+.mode-desc {
+  position: absolute;
+  left: 50%;
+  transform: translate(-50%, 50%);
+  width: 48%;
+  height: 8.5%;
+  padding: 0 4px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(0.64rem, 1.12vw, 0.78rem);
+  font-weight: 700;
+  line-height: 1.18;
+  color: #ffffff;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.98);
+  overflow-wrap: break-word;
+  pointer-events: none;
+}
+
+.mode-pve .mode-desc {
+  bottom: 14.2%;
+}
+
+.mode-pvp .mode-desc {
+  bottom: 14.8%;
+}
+
+.mode-footer-bar {
+  flex-shrink: 0;
+  display: flex;
+  justify-content: center;
+  padding: 2px 0 2px;
+}
+
+.mode-hint {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: rgba(8, 17, 33, 0.78);
+  border: 1px solid rgba(251, 191, 36, 0.35);
+  font-size: 0.84rem;
+  font-weight: 500;
+  color: #fde047;
+}
+
+.mode-hint strong {
+  color: #ffffff;
+}
+
+/* =====================================================================
+   [CSS-04] MÀN HÌNH PHỤ PvP (#pvp-placeholder-screen)
+   ===================================================================== */
+.pvp-empty-box {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 18px;
+  border-radius: 16px;
+  background: rgba(8, 17, 33, 0.8);
+  border: 1.5px solid rgba(251, 191, 36, 0.35);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  text-align: center;
+}
+
+.pvp-empty-icon {
+  font-size: 2rem;
+}
+
+.pvp-empty-box h3 {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #fde68a;
+}
+
+.pvp-empty-box p {
+  margin: 0;
+  max-width: 520px;
+  font-size: 0.88rem;
+  color: #cbd5e1;
+}
+
+.pvp-server-slot {
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: rgba(15, 31, 61, 0.92);
+  border: 1px dashed #38bdf8;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #7dd3fc;
+}
+
+/* =====================================================================
+   [CSS-05] SẢNH CHỜ CÀI ĐẶT PvE (#lobby-screen)
+   ===================================================================== */
+.upload-box,
+.manual-add-box,
+.vocab-selector-box,
+.slider-section,
+.difficulty-box {
+  flex-shrink: 0;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: rgba(8, 17, 33, 0.82);
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.upload-box label,
+.manual-add-title,
+.slider-section label,
+.setting-item label {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: #fde68a;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.upload-box input[type="file"] {
+  font-size: 0.84rem;
+  color: #cbd5e1;
+}
+
+.status-text {
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #7dd3fc;
+}
+
+.status-text:empty {
+  display: none;
+}
+
+.warning-text {
+  margin: 0;
+  font-size: 0.83rem;
+  font-weight: 700;
+  color: #fda4af;
+}
+
+.manual-add-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+}
+
+.manual-input,
+.custom-select {
+  width: 100%;
+  min-width: 0;
+  height: 36px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  background: rgba(12, 24, 46, 0.94);
+  color: #f8fafc;
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.manual-input:focus,
+.custom-select:focus {
+  outline: none;
+  border-color: #38bdf8;
+}
+
+.vocab-selector-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: #f8fafc;
+}
+
+.vocab-actions {
+  display: inline-flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.mini-btn {
+  height: 34px;
+  padding: 5px 11px;
+  border-radius: 8px;
+  border: 1px solid #f59e0b;
+  background: linear-gradient(180deg, #d97706 0%, #92400e 100%);
+  color: #ffffff;
+  font-size: 0.82rem;
+  font-weight: 700;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.mini-btn:hover {
+  filter: brightness(1.08);
+}
+
+.vocab-list-container {
+  max-height: 124px;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  padding-right: 4px;
+}
+
+.vocab-item-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgba(18, 35, 65, 0.94);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  cursor: pointer;
+}
+
+.vocab-item-row input[type="checkbox"] {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  accent-color: #38bdf8;
+}
+
+.vocab-item-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.vocab-item-word {
+  font-weight: 700;
+  font-size: 0.88rem;
+  line-height: 1.3;
+  color: #f8fafc;
+  overflow-wrap: anywhere;
+}
+
+.vocab-item-meaning {
+  font-size: 0.8rem;
+  font-weight: 500;
+  line-height: 1.3;
+  color: #cbd5e1;
+  overflow-wrap: anywhere;
+}
+
+.remove-word-btn {
+  flex-shrink: 0;
+  padding: 3px 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(251, 113, 133, 0.45);
+  background: rgba(190, 18, 60, 0.28);
+  color: #fda4af;
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.settings-grid {
+  flex-shrink: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.setting-item {
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: rgba(8, 17, 33, 0.82);
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.candy-range {
+  width: 100%;
+  accent-color: #ef4444;
+  cursor: pointer;
+}
+
+.range-marks {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: #94a3b8;
+}
+
+.diff-buttons {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.diff-btn {
+  height: 38px;
+  padding: 6px 10px;
+  border-radius: 9px;
+  border: 1.5px solid rgba(148, 163, 184, 0.35);
+  background-color: rgba(18, 35, 65, 0.94);
+  background-image: var(--img-btn-diff), linear-gradient(180deg, #1a335e 0%, #102140 100%);
+  background-position: center;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  color: #e2e8f0;
+  font-size: 0.84rem;
+  font-weight: 700;
+  white-space: nowrap;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+  cursor: pointer;
+  transition: transform 0.14s ease, filter 0.14s ease;
+}
+
+.diff-btn:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.08);
+}
+
+.diff-btn.active {
+  background-color: #991b1b;
+  background-image: var(--img-btn-diff-active), linear-gradient(180deg, #dc2626 0%, #991b1b 100%);
+  border-color: #fbbf24;
+  color: #ffffff;
+}
+
+.lobby-back-row {
+  flex-shrink: 0;
+  display: flex;
+  justify-content: center;
+}
+
+/* =====================================================================
+   [CSS-06] MÀN HÌNH CHIẾN ĐẤU (#combat-screen)
+   ===================================================================== */
+#combat-screen {
+  justify-content: space-between;
+}
+
+.top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.badge {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(153, 27, 27, 0.9);
+  border: 1.5px solid #f59e0b;
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: #fde68a;
+}
+
+.timer {
+  font-size: 1.05rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: #38bdf8;
+}
+
+.timer-bar-bg {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(7, 15, 29, 0.9);
+  overflow: hidden;
+}
+
+.timer-bar-fill {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, #38bdf8, #facc15);
+  transition: width 0.1s linear;
+}
+
+.fighters-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.fighter-card {
+  position: relative;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(10, 21, 41, 0.92);
+  border: 1.5px solid rgba(148, 163, 184, 0.28);
+}
+
+.dmg-popup {
+  position: absolute;
+  top: 6px;
+  right: 10px;
+  padding: 2px 8px;
+  border-radius: 8px;
+  background: #dc2626;
+  color: #ffffff;
+  font-size: 0.82rem;
+  font-weight: 800;
+}
+
+.fighter-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 6px;
+  font-weight: 800;
+  font-size: 0.9rem;
+}
+
+.combo-badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #f59e0b;
+  color: #1e1300;
+  font-size: 0.74rem;
+  font-weight: 800;
+}
+
+.stat-row {
+  font-size: 0.82rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: #cbd5e1;
+}
+
+.bar-bg {
+  width: 100%;
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(7, 15, 29, 0.92);
+  overflow: hidden;
+  margin: 3px 0 6px;
+}
+
+.bar-fill {
+  height: 100%;
+  transition: width 0.25s ease;
+}
+
+.hp-player,
+.hp-bot {
+  background: linear-gradient(90deg, #22c55e, #4ade80);
+}
+
+.mana-bar {
+  background: linear-gradient(90deg, #0284c7, #38bdf8);
+}
+
+.question-box {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 105px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: rgba(7, 15, 29, 0.86);
+  border: 1.5px solid rgba(251, 191, 36, 0.35);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  text-align: center;
+}
+
+.speak-btn {
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid #38bdf8;
+  background: rgba(14, 116, 144, 0.35);
+  color: #bae6fd;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.reading-text {
+  font-size: 0.96rem;
+  font-weight: 600;
+  color: #7dd3fc;
+}
+
+.word-text {
+  font-size: clamp(1.45rem, 3.4vw, 2.1rem);
+  font-weight: 800;
+  line-height: 1.25;
+  color: #ffffff;
+}
+
+.options-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.option-btn {
+  min-height: 44px;
+  padding: 9px 14px;
+  border-radius: 11px;
+  border: 1.5px solid rgba(148, 163, 184, 0.35);
+  background: rgba(18, 35, 65, 0.94);
+  color: #f8fafc;
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.12s ease;
+}
+
+.option-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: #38bdf8;
+}
+
+.option-btn.correct {
+  background: rgba(21, 128, 61, 0.92);
+  border-color: #4ade80;
+}
+
+.option-btn.wrong {
+  background: rgba(190, 18, 60, 0.92);
+  border-color: #fb7185;
+}
+
+.battle-log {
+  padding: 7px 12px;
+  border-radius: 10px;
+  background: rgba(7, 15, 29, 0.88);
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: #fde047;
+  text-align: center;
+}
+
+/* =====================================================================
+   [CSS-07] MÀN HÌNH KẾT THÚC (#gameover-screen) & ẢNH NÚT BẤM CHÍNH/PHỤ
+   ===================================================================== */
+#gameover-screen {
+  justify-content: center;
+  align-items: center;
+  overflow: hidden;
+}
+
+.gameover-stage {
+  width: 100%;
+  max-width: 520px;
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.gameover-card {
+  width: 100%;
+  max-height: 100%;
+  min-height: 0;
+  padding: 16px 18px;
+  border-radius: 18px;
+  background: rgba(8, 17, 33, 0.86);
+  border: 2px solid rgba(251, 191, 36, 0.55);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  text-align: center;
+}
+
+.gameover-header {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.gameover-ribbon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 24px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #f8d468 0%, #d49422 100%);
+  border: 2px solid #fff2bd;
+}
+
+.gameover-title {
+  margin: 0;
+  font-size: clamp(1.25rem, 3vw, 1.7rem);
+  font-weight: 900;
+}
+
+.gameover-subtitle {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #e2e8f0;
+}
+
+.gameover-wrong-box {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(6, 13, 26, 0.78);
+  border: 1px solid rgba(251, 191, 36, 0.35);
+  text-align: left;
+}
+
+.gameover-wrong-heading {
+  margin: 0 0 6px;
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: #fde047;
+}
+
+.gameover-wrong-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.gameover-wrong-list li {
+  padding: 6px 2px;
+  font-size: 0.88rem;
+  font-weight: 500;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+}
+
+.gameover-wrong-list li:last-child {
+  border-bottom: none;
+}
+
+.gameover-actions {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.primary-btn,
+.rpg-btn-primary {
+  flex-shrink: 0;
+  width: 100%;
+  min-height: 48px;
+  padding: 9px 18px;
+  border-radius: 12px;
+  border: 2px solid #fbbf24;
+  background-color: #15803d;
+  background-image: var(--img-btn-primary), linear-gradient(180deg, #22c55e 0%, #15803d 100%);
+  background-position: center;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  color: #ffffff;
+  font-size: 0.95rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.85);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  box-shadow: 0 5px 14px rgba(21, 128, 61, 0.45);
+  transition: transform 0.14s ease, filter 0.14s ease;
+}
+
+.primary-btn:hover:not(:disabled),
+.rpg-btn-primary:hover:not(:disabled) {
+  transform: translateY(-2px);
+  background-image: var(--img-btn-primary-hover), var(--img-btn-primary), linear-gradient(180deg, #22c55e 0%, #15803d 100%);
+  filter: brightness(1.06);
+}
+
+.primary-btn:active:not(:disabled),
+.rpg-btn-primary:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.primary-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.back-pill-btn,
+.rpg-btn-secondary {
+  flex-shrink: 0;
+  width: 100%;
+  min-height: 42px;
+  padding: 8px 16px;
+  border-radius: 12px;
+  border: 1.5px solid #94a3b8;
+  background-color: #1e293b;
+  background-image: var(--img-btn-secondary), linear-gradient(180deg, #334155 0%, #1e293b 100%);
+  background-position: center;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  color: #f8fafc;
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.85);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: transform 0.14s ease, filter 0.14s ease;
+}
+
+.back-pill-btn:hover,
+.rpg-btn-secondary:hover {
+  transform: translateY(-2px);
+  background-image: var(--img-btn-secondary-hover), var(--img-btn-secondary), linear-gradient(180deg, #334155 0%, #1e293b 100%);
+  filter: brightness(1.06);
+}
+
+.back-pill-btn:active,
+.rpg-btn-secondary:active {
+  transform: translateY(1px);
+}
+
+/* =====================================================================
+   [CSS-08] RESPONSIVE MÀN HÌNH NHỎ (ĐIỆN THOẠI)
+   ===================================================================== */
+@media (max-width: 680px) {
+  .game-container {
+    height: calc(100dvh - 16px);
+    margin: 10px auto 6px;
+    padding: 16px 14px;
+  }
+
+  .mode-cards-grid {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .mode-card {
+    aspect-ratio: 3 / 4;
+    height: 100%;
+    max-height: 235px;
+    width: auto;
+  }
+
+  .mode-heading {
+    font-size: 0.95rem;
+  }
+
+  .mode-cutout-img {
+    height: 86%;
+    max-height: 100px;
+    min-height: 55px;
+  }
+
+  .mode-desc {
+    width: 52%;
+    font-size: 0.58rem;
+    line-height: 1.1;
+  }
+
+  .manual-add-form,
+  .vocab-list-container,
+  .settings-grid,
+  .fighters-grid,
+  .options-grid,
+  .diff-buttons {
+    grid-template-columns: 1fr;
+  }
+}

@@ -4,6 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Đấu Trường Từ Vựng - Khủng Long Giáng Sinh</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;600;700;800;900&family=Noto+Sans+JP:wght@500;700;900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
 </head>
@@ -13,19 +16,6 @@
   <div class="game-container">
     <div class="icicle-corner icicle-left" aria-hidden="true"></div>
     <div class="icicle-corner icicle-right" aria-hidden="true"></div>
-
-    <!-- THANH TÀI KHOẢN & ĐỒNG BỘ -->
-    <div class="auth-top-bar">
-      <div id="user-info-display" class="user-badge">
-        <span class="status-dot offline" aria-hidden="true"></span>
-        <span id="user-name-label">Khách (Tự lưu trên máy)</span>
-      </div>
-      <div class="auth-actions">
-        <button type="button" id="open-auth-modal-btn" class="auth-btn primary-auth">👤 Tài khoản / Liên kết</button>
-        <button type="button" id="sync-now-btn" class="auth-btn secondary-auth hidden" title="Đồng bộ dữ liệu">🔄 Đồng bộ</button>
-        <button type="button" id="logout-btn" class="auth-btn danger-auth hidden">Đăng xuất</button>
-      </div>
-    </div>
 
     <!-- MÀN HÌNH 0: CHỌN CHẾ ĐỘ (PvE / PvP) -->
     <div id="mode-screen" class="screen mode-bg-screen">
@@ -40,7 +30,7 @@
           <div class="mode-card-inner">
             <div class="mode-heading">PvE</div>
             <div class="mode-art-slot">
-              <img src="pve.png" alt="Khủng long tuyết PvE" class="mode-cutout-img" />
+              <img src="ảnh/pve.png" alt="Khủng long tuyết PvE" class="mode-cutout-img" />
             </div>
             <div class="mode-desc">Đấu với Bot - Khủng long tuyết</div>
           </div>
@@ -50,7 +40,7 @@
           <div class="mode-card-inner">
             <div class="mode-heading">PvP</div>
             <div class="mode-art-slot">
-              <img src="pvp.png" alt="Đối đầu khủng long PvP" class="mode-cutout-img" />
+              <img src="ảnh/pvp.png" alt="Đối đầu khủng long PvP" class="mode-cutout-img" />
             </div>
             <div class="mode-desc">Đấu 2 người chơi - Thách đấu bạn bè</div>
           </div>
@@ -191,7 +181,7 @@
         <div id="player-card" class="fighter-card">
           <div id="player-dmg-popup" class="dmg-popup hidden"></div>
           <div class="fighter-header">
-            <span class="player-name">Bạn (Player)</span>
+            <span id="player-display-name" class="player-name">Bạn (Player)</span>
             <span id="player-combo" class="combo-badge hidden">0 COMBO</span>
           </div>
           <div class="stat-row">
@@ -238,52 +228,36 @@
     </div>
 
     <!-- MÀN HÌNH 3: KẾT THÚC (GAME OVER) -->
-    <div id="gameover-screen" class="screen hidden">
-      <h1 id="result-title" class="title">CHIẾN THẮNG!</h1>
-      <p id="result-desc" class="subtitle">Trận đấu kết thúc sau 5 hiệp.</p>
+    <section id="gameover-screen" class="screen hidden" aria-label="Kết quả trận đấu">
+      <div class="gameover-stage">
+        <div class="gameover-card">
+          <div class="gameover-header">
+            <div class="gameover-ribbon">
+              <h1 id="result-title" class="gameover-title">CHIẾN THẮNG!</h1>
+            </div>
+            <p id="result-desc" class="gameover-subtitle">Bạn đã hạ gục đối thủ sau 4 từ!</p>
+          </div>
 
-      <div id="wrong-words-box" class="wrong-box hidden">
-        <h3>Từ vựng bạn làm sai (cần ôn lại):</h3>
-        <ul id="wrong-words-list"></ul>
-      </div>
+          <div id="wrong-words-box" class="gameover-wrong-box hidden">
+            <h2 class="gameover-wrong-heading">Từ vựng bạn làm sai (cần ôn lại):</h2>
+            <ul id="wrong-words-list" class="gameover-wrong-list"></ul>
+          </div>
 
-      <button type="button" id="restart-btn" class="primary-btn">QUAY VỀ CHỌN CHẾ ĐỘ</button>
-    </div>
-  </div>
-
-  <!-- MODAL TẠO TÀI KHOẢN / LIÊN KẾT GOOGLE / GỬI MÃ XÁC THỰC -->
-  <div id="auth-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
-    <div class="modal-box">
-      <button type="button" id="close-auth-modal" class="close-modal-btn" aria-label="Đóng">✖</button>
-      <h3 id="auth-modal-title" class="modal-title">🎄 TÀI KHOẢN & LIÊN KẾT 🎄</h3>
-      <p class="modal-subtitle">Liên kết Google hoặc đăng ký Email nhận mã / link xác thực</p>
-
-      <button type="button" id="google-link-btn" class="google-btn">
-        <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" />
-        <span>Tiếp tục / Liên kết với Google</span>
-      </button>
-
-      <div class="divider"><span>HOẶC DÙNG EMAIL</span></div>
-
-      <div class="auth-form">
-        <input type="email" id="auth-email" class="auth-input" placeholder="Nhập Email (VD: ten@gmail.com)" autocomplete="email" />
-        <input type="password" id="auth-password" class="auth-input" placeholder="Mật khẩu (tối thiểu 6 ký tự)" autocomplete="current-password" />
-        <div class="auth-form-btns">
-          <button type="button" id="email-login-btn" class="mini-btn login-submit-btn">Đăng nhập</button>
-          <button type="button" id="email-register-btn" class="mini-btn register-submit-btn">Tạo Acc & Gửi Mail</button>
+          <div class="gameover-actions">
+            <button type="button" id="play-again-btn" class="rpg-btn rpg-btn-primary">
+              <span class="rpg-btn-icon" aria-hidden="true">⚔️</span>
+              <span class="rpg-btn-label">CHƠI LẠI NGAY</span>
+            </button>
+            <button type="button" id="home-btn" class="rpg-btn rpg-btn-secondary">
+              <span class="rpg-btn-icon" aria-hidden="true">🏠</span>
+              <span class="rpg-btn-label">QUAY VỀ TRANG CHỦ</span>
+            </button>
+          </div>
         </div>
       </div>
-
-      <div id="verify-code-row" class="verify-code-row hidden">
-        <input type="text" id="verify-code-input" class="auth-input" placeholder="Nhập mã xác thực 6 số (nếu có)" maxlength="8" />
-        <button type="button" id="apply-verify-btn" class="mini-btn apply-verify-btn">Xác nhận mã</button>
-      </div>
-
-      <div id="auth-message" class="auth-message hidden"></div>
-      <button type="button" id="resend-code-btn" class="resend-link hidden">📩 Gửi lại mail / mã xác thực</button>
-    </div>
+    </section>
   </div>
 
-  <script src="script.js"></script>
+  <script type="module" src="./src/main.js"></script>
 </body>
 </html>
