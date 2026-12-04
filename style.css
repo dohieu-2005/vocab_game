@@ -4,23 +4,24 @@
 :root {
   --font-main: "Be Vietnam Pro", "Noto Sans JP", system-ui, -apple-system, sans-serif;
 
-  /* 1. Ảnh nền toàn trang */
-  --img-bg-main: url("ảnh/ui/bg-main.png");
-  /* 2. Ảnh khung thẻ chọn chế độ PvE & PvP */
-  --img-card-pve: url("ảnh/ui/card-pve.png");
-  --img-card-pvp: url("ảnh/ui/card-pvp.png");
+  /* 1. Ảnh nền toàn trang (1920x1080, 16:9) */
+  --img-bg-main: url("./vocab_game/ảnh/ui/bg-main.png");
 
-  /* 3. Ảnh nút bấm chính (Vào trận ngay, Chơi lại ngay) */
-  --img-btn-primary: url("ảnh/ui/btn-primary.png");
-  --img-btn-primary-hover: url("ảnh/ui/btn-primary-hover.png");
+  /* 2. Ảnh khung thẻ chọn chế độ PvE & PvP (600x720, tỉ lệ 5:6) */
+  --img-card-pve: url("./vocab_game/ảnh/ui/card-pve.png");
+  --img-card-pvp: url("./vocab_game/ảnh/ui/card-pvp.png");
 
-  /* 4. Ảnh nút bấm phụ (Trở về, Quay về trang chủ) */
-  --img-btn-secondary: url("ảnh/ui/btn-secondary.png");
-  --img-btn-secondary-hover: url("ảnh/ui/btn-secondary-hover.png");
+  /* 3. Ảnh nút bấm chính (640x110, ~6:1) */
+  --img-btn-primary: url("./vocab_game/ảnh/ui/btn-primary.png");
+  --img-btn-primary-hover: url("./vocab_game/ảnh/ui/btn-primary-hover.png");
 
-  /* 5. Ảnh nút chọn độ khó Bot (Bình thường & Đang chọn) */
-  --img-btn-diff: url("ảnh/ui/btn-diff.png");
-  --img-btn-diff-active: url("ảnh/ui/btn-diff-active.png");
+  /* 4. Ảnh nút bấm phụ (480x96, 5:1) */
+  --img-btn-secondary: url("./vocab_game/ảnh/ui/btn-secondary.png");
+  --img-btn-secondary-hover: url("./vocab_game/ảnh/ui/btn-secondary-hover.png");
+
+  /* 5. Ảnh nút chọn độ khó Bot (320x80, 4:1) */
+  --img-btn-diff: url("./vocab_game/ảnh/ui/btn-diff.png");
+  --img-btn-diff-active: url("./vocab_game/ảnh/ui/btn-diff-active.png");
 }
 
 *,
@@ -74,30 +75,31 @@ input::placeholder {
   pointer-events: none;
 }
 
-.christmas-lights {
+.christmas-lights,
+.icicle-corner {
   display: none;
 }
 
+/* Khung chính bao bọc màn hình - nền trong đậm hơn & viền vàng kim rõ nét */
 .game-container {
   position: relative;
-  width: 100%;
-  max-width: 900px;
+  width: min(94vw, 940px);
   height: calc(100dvh - 18px);
   max-height: 780px;
-  margin: 10px auto 8px;
-  padding: 28px 34px 24px;
+  margin: 9px auto;
+  padding: 24px 32px 20px;
   border-radius: 22px;
-  background: rgba(11, 27, 56, 0.78);
-  border: 2px solid rgba(251, 191, 36, 0.45);
-  box-shadow: 0 20px 46px rgba(0, 0, 0, 0.55);
+  background: linear-gradient(180deg, rgba(8, 20, 44, 0.91) 0%, rgba(6, 15, 34, 0.89) 100%);
+  border: 3px solid #fbbf24;
+  box-shadow:
+    0 0 0 2px rgba(120, 53, 15, 0.75),
+    0 0 24px rgba(251, 191, 36, 0.35),
+    inset 0 0 0 1px rgba(254, 240, 138, 0.45),
+    0 20px 46px rgba(0, 0, 0, 0.65);
   display: flex;
   flex-direction: column;
   gap: 8px;
   overflow: hidden;
-}
-
-.icicle-corner {
-  display: none;
 }
 
 /* =====================================================================
@@ -110,7 +112,7 @@ input::placeholder {
   width: 100%;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: 4px 4px 2px;
+  padding: 2px 4px;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -156,7 +158,7 @@ input::placeholder {
 
 .title {
   margin: 0;
-  font-size: clamp(1rem, 2.3vw, 1.45rem);
+  font-size: clamp(1rem, 2.2vw, 1.4rem);
   font-weight: 800;
   letter-spacing: 0.03em;
   line-height: 1.2;
@@ -169,7 +171,7 @@ input::placeholder {
   flex-shrink: 0;
   margin: 0;
   font-size: 0.88rem;
-  font-weight: 500;
+  font-weight: 600;
   line-height: 1.35;
   color: #cbd5e1;
   text-align: center;
@@ -181,13 +183,13 @@ input::placeholder {
 }
 
 /* =====================================================================
-   [CSS-03] MÀN HÌNH CHỌN CHẾ ĐỘ (#mode-screen) - KHỚP 100% BẢNG TÊN PvE & PvP
+   [CSS-03] MÀN HÌNH CHỌN CHẾ ĐỘ (#mode-screen) - TỈ LỆ 5:6 (600x720)
    ===================================================================== */
 #mode-screen {
   justify-content: space-between;
-  gap: 4px;
+  gap: 6px;
   overflow: hidden;
-  padding-bottom: 4px;
+  padding-bottom: 2px;
 }
 
 #mode-screen .festive-banner {
@@ -201,17 +203,17 @@ input::placeholder {
   width: 100%;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  gap: 18px;
   align-items: center;
   justify-items: center;
-  padding: 0 8px;
+  padding: 2px 10px;
 }
 
 .mode-card {
   position: relative;
-  aspect-ratio: 3 / 4;
+  aspect-ratio: 5 / 6;
   height: 100%;
-  max-height: 465px;
+  max-height: 455px;
   width: auto;
   max-width: 100%;
   min-height: 0;
@@ -260,15 +262,16 @@ input::placeholder {
 
 .mode-heading {
   position: absolute;
+  top: 13.5%;
   left: 50%;
   transform: translate(-50%, -50%);
-  width: 44%;
-  height: 7.5%;
+  width: 46%;
+  height: 8%;
   z-index: 3;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: clamp(1.05rem, 2.1vw, 1.45rem);
+  font-size: clamp(1.05rem, 2vw, 1.42rem);
   font-weight: 900;
   letter-spacing: 0.04em;
   line-height: 1;
@@ -277,14 +280,6 @@ input::placeholder {
     0 2px 4px rgba(0, 0, 0, 0.95),
     0 0 10px rgba(0, 0, 0, 0.75);
   pointer-events: none;
-}
-
-.mode-pve .mode-heading {
-  top: 13.6%;
-}
-
-.mode-pvp .mode-heading {
-  top: 14.3%;
 }
 
 .mode-art-slot {
@@ -300,14 +295,30 @@ input::placeholder {
   justify-content: center;
 }
 
+@keyframes modeLogoWiggle {
+  0%,
+  100% {
+    transform: translateY(-6px) scale(1.05) rotate(0deg);
+  }
+  25% {
+    transform: translateY(-7px) scale(1.06) rotate(-4deg);
+  }
+  50% {
+    transform: translateY(-6px) scale(1.05) rotate(3.5deg);
+  }
+  75% {
+    transform: translateY(-7px) scale(1.06) rotate(-2.5deg);
+  }
+}
+
 .mode-cutout-img {
   width: auto;
-  height: 88%;
+  height: 86%;
   max-width: 88%;
-  max-height: 215px;
-  min-height: 80px;
+  max-height: 210px;
+  min-height: 76px;
   object-fit: contain;
-  transform: translateY(0) scale(1);
+  transform: translateY(0) scale(1) rotate(0deg);
   transform-origin: center bottom;
   transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), filter 0.24s ease;
   filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.65));
@@ -315,22 +326,23 @@ input::placeholder {
 
 .mode-card:hover .mode-cutout-img,
 .mode-cutout-img:hover {
-  transform: translateY(-8px) scale(1.06);
-  filter: drop-shadow(0 16px 22px rgba(0, 0, 0, 0.8));
+  animation: modeLogoWiggle 0.75s ease-in-out infinite;
+  filter: drop-shadow(0 15px 20px rgba(0, 0, 0, 0.8));
 }
 
 .mode-desc {
   position: absolute;
+  bottom: 13.5%;
   left: 50%;
   transform: translate(-50%, 50%);
-  width: 48%;
-  height: 8.5%;
-  padding: 0 4px;
+  width: 52%;
+  height: 9%;
+  padding: 0 6px;
   z-index: 3;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: clamp(0.64rem, 1.12vw, 0.78rem);
+  font-size: clamp(0.64rem, 1.1vw, 0.78rem);
   font-weight: 700;
   line-height: 1.18;
   color: #ffffff;
@@ -339,19 +351,11 @@ input::placeholder {
   pointer-events: none;
 }
 
-.mode-pve .mode-desc {
-  bottom: 14.2%;
-}
-
-.mode-pvp .mode-desc {
-  bottom: 14.8%;
-}
-
 .mode-footer-bar {
   flex-shrink: 0;
   display: flex;
   justify-content: center;
-  padding: 2px 0 2px;
+  padding: 2px 0;
 }
 
 .mode-hint {
@@ -359,12 +363,12 @@ input::placeholder {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  padding: 5px 14px;
+  padding: 5px 16px;
   border-radius: 999px;
   background: rgba(8, 17, 33, 0.78);
-  border: 1px solid rgba(251, 191, 36, 0.35);
+  border: 1.5px solid rgba(251, 191, 36, 0.65);
   font-size: 0.84rem;
-  font-weight: 500;
+  font-weight: 600;
   color: #fde047;
 }
 
@@ -637,8 +641,12 @@ input::placeholder {
   gap: 8px;
 }
 
+/* Nút chọn độ khó (320x80, tỉ lệ 4:1) */
 .diff-btn {
-  height: 38px;
+  aspect-ratio: 4 / 1;
+  width: 100%;
+  min-height: 36px;
+  max-height: 44px;
   padding: 6px 10px;
   border-radius: 9px;
   border: 1.5px solid rgba(148, 163, 184, 0.35);
@@ -882,7 +890,7 @@ input::placeholder {
 }
 
 /* =====================================================================
-   [CSS-07] MÀN HÌNH KẾT THÚC (#gameover-screen) & ẢNH NÚT BẤM CHÍNH/PHỤ
+   [CSS-07] MÀN HÌNH KẾT THÚC (#gameover-screen) & NÚT CHÍNH/PHỤ
    ===================================================================== */
 #gameover-screen {
   justify-content: center;
@@ -988,11 +996,13 @@ input::placeholder {
   gap: 8px;
 }
 
+/* Nút chính (640x110, ~6:1) */
 .primary-btn,
 .rpg-btn-primary {
   flex-shrink: 0;
   width: 100%;
   min-height: 48px;
+  max-height: 58px;
   padding: 9px 18px;
   border-radius: 12px;
   border: 2px solid #fbbf24;
@@ -1032,11 +1042,13 @@ input::placeholder {
   cursor: not-allowed;
 }
 
+/* Nút phụ (480x96, 5:1) */
 .back-pill-btn,
 .rpg-btn-secondary {
   flex-shrink: 0;
   width: 100%;
   min-height: 42px;
+  max-height: 50px;
   padding: 8px 16px;
   border-radius: 12px;
   border: 1.5px solid #94a3b8;
@@ -1074,20 +1086,23 @@ input::placeholder {
    ===================================================================== */
 @media (max-width: 680px) {
   .game-container {
-    height: calc(100dvh - 16px);
-    margin: 10px auto 6px;
-    padding: 16px 14px;
+    width: calc(100vw - 12px);
+    height: calc(100dvh - 14px);
+    margin: 7px auto;
+    padding: 14px 12px;
+    border-width: 2.5px;
   }
 
   .mode-cards-grid {
     grid-template-columns: 1fr;
     gap: 8px;
+    padding: 0 4px;
   }
 
   .mode-card {
-    aspect-ratio: 3 / 4;
+    aspect-ratio: 5 / 6;
     height: 100%;
-    max-height: 235px;
+    max-height: 225px;
     width: auto;
   }
 
@@ -1096,23 +1111,31 @@ input::placeholder {
   }
 
   .mode-cutout-img {
-    height: 86%;
-    max-height: 100px;
-    min-height: 55px;
+    height: 85%;
+    max-height: 96px;
+    min-height: 52px;
   }
 
   .mode-desc {
-    width: 52%;
+    width: 56%;
     font-size: 0.58rem;
     line-height: 1.1;
+  }
+
+  .diff-buttons {
+    grid-template-columns: 1fr;
+  }
+
+  .diff-btn {
+    aspect-ratio: auto;
+    max-height: none;
   }
 
   .manual-add-form,
   .vocab-list-container,
   .settings-grid,
   .fighters-grid,
-  .options-grid,
-  .diff-buttons {
+  .options-grid {
     grid-template-columns: 1fr;
   }
 }
