@@ -1,14 +1,14 @@
 import { state, calculateBalancedHp, saveVocabSnapshot } from '../core/gameState.js';
 
 export const DEFAULT_SAMPLE_VOCAB = [
-  { id: 1, word: '食べる', reading: 'たべる', meaning: 'Ăn', lang: 'ja-JP', selected: true },
-  { id: 2, word: '環境', reading: 'かんきょう', meaning: 'Môi trường', lang: 'ja-JP', selected: true },
-  { id: 3, word: '努力', reading: 'どりょく', meaning: 'Nỗ lực', lang: 'ja-JP', selected: true },
-  { id: 4, word: '約束', reading: 'やくそく', meaning: 'Lời hứa', lang: 'ja-JP', selected: true },
-  { id: 5, word: 'Ubiquitous', reading: '', meaning: 'Có mặt khắp nơi', lang: 'en-US', selected: true },
-  { id: 6, word: 'Resilient', reading: '', meaning: 'Kiên cường', lang: 'en-US', selected: true },
-  { id: 7, word: 'Ephemeral', reading: '', meaning: 'Ngắn ngủi, phù du', lang: 'en-US', selected: true },
-  { id: 8, word: '準備', reading: 'じゅんび', meaning: 'Chuẩn bị', lang: 'ja-JP', selected: true }
+  { id: 1, word: '食べる', reading: 'たべる (taberu)', meaning: 'Ăn', selected: true },
+  { id: 2, word: '飲む', reading: 'のむ (nomu)', meaning: 'Uống', selected: true },
+  { id: 3, word: '学校', reading: 'がっこう (gakkou)', meaning: 'Trường học', selected: true },
+  { id: 4, word: '先生', reading: 'せんせい (sensei)', meaning: 'Giáo viên', selected: true },
+  { id: 5, word: 'Apple', reading: '/ˈæp.əl/', meaning: 'Quả táo', selected: true },
+  { id: 6, word: 'Journey', reading: '/ˈdʒɜː.ni/', meaning: 'Hành trình', selected: true },
+  { id: 7, word: 'Knowledge', reading: '/ˈnɒl.ɪdʒ/', meaning: 'Kiến thức', selected: true },
+  { id: 8, word: 'Victory', reading: '/ˈvɪk.tər.i/', meaning: 'Chiến thắng', selected: true }
 ];
 
 let vocabList = DEFAULT_SAMPLE_VOCAB.map(item => ({ ...item }));
@@ -17,34 +17,38 @@ export function getVocabList() {
   return vocabList;
 }
 
-export function setVocabList(nextList) {
-  vocabList = Array.isArray(nextList) ? nextList : [];
+export function setVocabList(newList) {
+  vocabList = Array.isArray(newList) ? newList : [];
 }
 
 export function updateHpPreview() {
   const selectedCount = vocabList.filter(w => w.selected).length;
-  const hpVal = state.hpMode === 'AUTO' ? calculateBalancedHp(selectedCount) : parseInt(state.hpMode, 10);
-  const label = document.getElementById('hp-preview-label');
-  if (label) label.textContent = `${hpVal} HP`;
+  const previewEl = document.getElementById('hp-preview-text');
+  if (!previewEl) return;
+
+  if (state.hpMode === 'AUTO') {
+    const autoHp = calculateBalancedHp(Math.max(4, selectedCount));
+    previewEl.textContent = `HP tự động hiện tại: ${autoHp} HP (dựa trên ${selectedCount} từ đã chọn)`;
+  } else {
+    previewEl.textContent = `HP cố định đã chọn: ${state.hpMode} HP`;
+  }
 }
 
 export function updateSelectedCount() {
   const selectedCount = vocabList.filter(w => w.selected).length;
-  const selEl = document.getElementById('selected-count');
-  const totEl = document.getElementById('total-count');
+  const totalCount = vocabList.length;
+
+  const selectedEl = document.getElementById('selected-count');
+  const totalEl = document.getElementById('total-count');
   const warningEl = document.getElementById('vocab-warning');
   const startBtn = document.getElementById('start-btn');
 
-  if (selEl) selEl.textContent = selectedCount;
-  if (totEl) totEl.textContent = vocabList.length;
+  if (selectedEl) selectedEl.textContent = selectedCount;
+  if (totalEl) totalEl.textContent = totalCount;
 
-  if (selectedCount < 4) {
-    warningEl?.classList.remove('hidden');
-    if (startBtn) startBtn.disabled = true;
-  } else {
-    warningEl?.classList.add('hidden');
-    if (startBtn) startBtn.disabled = false;
-  }
+  const isValid = selectedCount >= 4;
+  if (warningEl) warningEl.classList.toggle('hidden', isValid);
+  if (startBtn) startBtn.disabled = !isValid;
 
   updateHpPreview();
 }
@@ -54,56 +58,192 @@ export function renderVocabSelector() {
   if (!container) return;
   container.innerHTML = '';
 
-  vocabList.forEach((item, index) => {
-    const label = document.createElement('label');
-    label.className = 'vocab-item-row';
+  vocabList.forEach(item => {
+    const row = document.createElement('div');
+    row.className = 'vocab-item-row';
 
     const checkbox = document.createElement('input');
     checkbox.type = 'checkbox';
-    checkbox.checked = item.selected;
+    checkbox.checked = Boolean(item.selected);
     checkbox.addEventListener('change', () => {
-      vocabList[index].selected = checkbox.checked;
+      item.selected = checkbox.checked;
       updateSelectedCount();
       saveVocabSnapshot(vocabList);
     });
 
-    const textDiv = document.createElement('div');
-    textDiv.className = 'vocab-item-text';
+    const textWrap = document.createElement('div');
+    textWrap.className = 'vocab-item-text';
 
     const wordSpan = document.createElement('span');
     wordSpan.className = 'vocab-item-word';
-    wordSpan.textContent = item.reading ? `${item.word} (${item.reading})` : item.word;
+    wordSpan.textContent = `${item.word} ${item.reading ? `(${item.reading})` : ''}`;
 
     const meaningSpan = document.createElement('span');
     meaningSpan.className = 'vocab-item-meaning';
     meaningSpan.textContent = item.meaning;
 
+    textWrap.appendChild(wordSpan);
+    textWrap.appendChild(meaningSpan);
+
     const removeBtn = document.createElement('button');
     removeBtn.type = 'button';
     removeBtn.className = 'remove-word-btn';
     removeBtn.textContent = 'Xóa';
-    removeBtn.title = 'Xóa từ này khỏi bộ';
-    removeBtn.addEventListener('click', (event) => {
-      event.preventDefault();
-      event.stopPropagation();
-      vocabList.splice(index, 1);
+    removeBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      vocabList = vocabList.filter(w => w.id !== item.id);
       renderVocabSelector();
       saveVocabSnapshot(vocabList);
     });
 
-    textDiv.appendChild(wordSpan);
-    textDiv.appendChild(meaningSpan);
-    label.appendChild(checkbox);
-    label.appendChild(textDiv);
-    label.appendChild(removeBtn);
-    container.appendChild(label);
+    row.addEventListener('click', (e) => {
+      if (e.target !== checkbox && e.target !== removeBtn) {
+        checkbox.checked = !checkbox.checked;
+        item.selected = checkbox.checked;
+        updateSelectedCount();
+        saveVocabSnapshot(vocabList);
+      }
+    });
+
+    row.appendChild(checkbox);
+    row.appendChild(textWrap);
+    row.appendChild(removeBtn);
+    container.appendChild(row);
   });
 
   updateSelectedCount();
 }
 
-function normalizeMeaning(str) {
-  return String(str || '').trim().toLowerCase().replace(/\s+/g, ' ');
+function parseRowsToVocab(rows) {
+  const parsed = [];
+  rows.forEach((cols, idx) => {
+    if (!Array.isArray(cols)) return;
+    const cleaned = cols.map(c => (c === undefined || c === null ? '' : String(c).trim()));
+    const nonEmpty = cleaned.filter(Boolean);
+    if (nonEmpty.length < 2) return;
+
+    const firstLower = cleaned[0].toLowerCase();
+    const secondLower = cleaned[1].toLowerCase();
+    if (idx === 0 && (firstLower === 'word' || firstLower === 'từ' || firstLower === 'vocabulary') && (secondLower === 'meaning' || secondLower === 'nghĩa')) {
+      return;
+    }
+
+    let word = '';
+    let reading = '';
+    let meaning = '';
+    if (cleaned.length >= 3 && cleaned[2]) {
+      word = cleaned[0];
+      reading = cleaned[1];
+      meaning = cleaned[2];
+    } else {
+      word = cleaned[0];
+      meaning = cleaned.slice(1).join(' - ');
+    }
+
+    if (word && meaning) {
+      parsed.push({
+        id: Date.now() + idx + Math.random(),
+        word,
+        reading,
+        meaning,
+        selected: true
+      });
+    }
+  });
+  return parsed;
+}
+
+function splitRowColumns(line) {
+  if (line.includes('\t')) return line.split('\t');
+  if (line.includes(';')) return line.split(';');
+  if (line.includes('|')) return line.split('|');
+  if (line.includes(' - ')) return line.split(' - ');
+  if (line.includes(' – ')) return line.split(' – ');
+  if (line.includes(':')) return line.split(':');
+  return line.split(',');
+}
+
+function parseVocabContent(text, ext) {
+  if (ext === 'json') {
+    const data = JSON.parse(text);
+    const arr = Array.isArray(data) ? data : (data.words || data.vocab || []);
+    return arr
+      .map((item, idx) => ({
+        id: item.id ?? (Date.now() + idx + Math.random()),
+        word: String(item.word || item.term || item.front || '').trim(),
+        reading: String(item.reading || item.ipa || item.kana || '').trim(),
+        meaning: String(item.meaning || item.definition || item.back || '').trim(),
+        selected: item.selected !== false
+      }))
+      .filter(x => x.word && x.meaning);
+  }
+
+  const lines = text.split(/\r?\n/).filter(l => l.trim());
+  const rows = lines.map(splitRowColumns);
+  return parseRowsToVocab(rows);
+}
+
+async function parseDocxArrayBuffer(arrayBuffer) {
+  if (typeof JSZip === 'undefined') {
+    throw new Error('JSZip chưa tải được để đọc file .docx');
+  }
+
+  const zip = await JSZip.loadAsync(arrayBuffer);
+  const docXmlFile = zip.file('word/document.xml');
+  if (!docXmlFile) {
+    throw new Error('Không tìm thấy word/document.xml trong file .docx');
+  }
+
+  const xmlText = await docXmlFile.async('string');
+  const parser = new DOMParser();
+  const xmlDoc = parser.parseFromString(xmlText, 'application/xml');
+
+  const rows = [];
+
+  // 1. Đọc các dòng trong bảng (w:tr -> w:tc) nếu có
+  const tableRows = Array.from(xmlDoc.getElementsByTagNameNS('*', 'tr'));
+  tableRows.forEach(tr => {
+    const cells = Array.from(tr.getElementsByTagNameNS('*', 'tc')).map(tc =>
+      Array.from(tc.getElementsByTagNameNS('*', 't')).map(t => t.textContent || '').join('').trim()
+    );
+    if (cells.filter(Boolean).length >= 2) {
+      rows.push(cells);
+    }
+  });
+
+  // 2. Đọc các đoạn văn bản thường (w:p) ngoài bảng
+  const paragraphs = Array.from(xmlDoc.getElementsByTagNameNS('*', 'p'));
+  paragraphs.forEach(p => {
+    const isInsideTable = Boolean(p.closest && p.closest('tc'));
+    if (isInsideTable) return;
+    const lineText = Array.from(p.getElementsByTagNameNS('*', 't'))
+      .map(t => t.textContent || '')
+      .join('')
+      .trim();
+    if (lineText) {
+      rows.push(splitRowColumns(lineText));
+    }
+  });
+
+  return parseRowsToVocab(rows);
+}
+
+function extractLegacyDocText(arrayBuffer) {
+  const bytes = new Uint8Array(arrayBuffer);
+  let raw = '';
+  for (let i = 0; i < bytes.length; i += 2) {
+    const code = bytes[i] | ((bytes[i + 1] ?? 0) << 8);
+    if ((code >= 32 && code <= 126) || code === 10 || code === 13 || code >= 0x00c0) {
+      raw += String.fromCharCode(code);
+    } else if (raw.length > 0 && !raw.endsWith(' ') && !raw.endsWith('\n')) {
+      raw += ' ';
+    }
+  }
+  const lines = raw
+    .split(/\r?\n/)
+    .map(s => s.replace(/\s+/g, ' ').trim())
+    .filter(s => s.length >= 3);
+  return parseRowsToVocab(lines.map(splitRowColumns));
 }
 
 export function getNextVocabWord() {
@@ -113,172 +253,242 @@ export function getNextVocabWord() {
   return state.questionQueue.pop();
 }
 
-// Vá lỗi: chống trùng nghĩa đáp án (cả với đáp án đúng lẫn giữa các đáp án gây nhiễu)
-export function buildQuestionFromPool(target, pool) {
-  const targetNorm = normalizeMeaning(target.meaning);
-  const seenNorm = new Set([targetNorm]);
-  const distractors = [];
+export function buildQuestionFromPool(targetWord, pool) {
+  const distractors = pool
+    .filter(w => w.id !== targetWord.id)
+    .sort(() => Math.random() - 0.5)
+    .slice(0, 3)
+    .map(w => w.meaning);
 
-  const candidates = pool
-    .filter(item => item.id !== target.id)
-    .sort(() => Math.random() - 0.5);
-
-  for (const item of candidates) {
-    const norm = normalizeMeaning(item.meaning);
-    if (!norm || seenNorm.has(norm)) continue;
-    seenNorm.add(norm);
-    distractors.push(item.meaning.trim());
-    if (distractors.length === 3) break;
+  while (distractors.length < 3) {
+    distractors.push(`Đáp án phụ ${distractors.length + 1}`);
   }
 
-  // Dự phòng nếu bộ từ có ít nghĩa khác nhau nên chưa đủ 3 đáp án nhiễu
-  const fallbackPool = ['Không rõ nghĩa', 'Đáp án khác', 'Khái niệm khác'];
-  for (const fb of fallbackPool) {
-    if (distractors.length >= 3) break;
-    const norm = normalizeMeaning(fb);
-    if (!seenNorm.has(norm)) {
-      seenNorm.add(norm);
-      distractors.push(fb);
-    }
-  }
+  const options = [...distractors, targetWord.meaning].sort(() => Math.random() - 0.5);
+  const correctIndex = options.indexOf(targetWord.meaning);
 
-  const options = [...distractors, target.meaning.trim()].sort(() => Math.random() - 0.5);
-  return {
-    target,
-    options,
-    correctIndex: options.indexOf(target.meaning.trim())
-  };
+  return { target: targetWord, options, correctIndex };
 }
 
 export function initVocabEvents() {
-  const handleAddManualWord = () => {
-    const wordEl = document.getElementById('new-word-input');
-    const readingEl = document.getElementById('new-reading-input');
-    const meaningEl = document.getElementById('new-meaning-input');
-    const statusEl = document.getElementById('manual-add-status');
+  const fileInput = document.getElementById('file-input');
+  const fileStatus = document.getElementById('file-status');
+  const deckName = document.getElementById('deck-name');
 
-    const word = wordEl.value.trim();
-    const reading = readingEl.value.trim();
-    const meaning = meaningEl.value.trim();
+  fileInput?.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
 
-    if (!word || !meaning) {
-      statusEl.style.color = '#fb7185';
-      statusEl.textContent = '⚠️ Vui lòng nhập đủ Từ vựng và Nghĩa tiếng Việt!';
+    const ext = file.name.split('.').pop().toLowerCase();
+
+    if (ext === 'docx') {
+      const reader = new FileReader();
+      reader.onload = async (ev) => {
+        try {
+          const parsed = await parseDocxArrayBuffer(ev.target.result);
+          if (parsed.length < 4) {
+            if (fileStatus) {
+              fileStatus.textContent = '❌ File .docx cần có ít nhất 4 dòng từ vựng hợp lệ (VD: Apple - Quả táo).';
+              fileStatus.style.color = '#fb7185';
+            }
+            return;
+          }
+          vocabList = parsed;
+          if (deckName) deckName.textContent = `${file.name} (${vocabList.length} từ)`;
+          if (fileStatus) {
+            fileStatus.textContent = `✅ Đã nạp ${vocabList.length} từ từ Word "${file.name}" (đã chọn tất cả).`;
+            fileStatus.style.color = '#34d399';
+          }
+          renderVocabSelector();
+          saveVocabSnapshot(vocabList);
+        } catch (err) {
+          console.error(err);
+          if (fileStatus) {
+            fileStatus.textContent = '❌ Không đọc được file .docx. Hãy kiểm tra hoặc lưu lại dưới dạng .docx chuẩn.';
+            fileStatus.style.color = '#fb7185';
+          }
+        }
+      };
+      reader.readAsArrayBuffer(file);
       return;
     }
 
-    const nextId = vocabList.reduce((max, item) => Math.max(max, item.id || 0), 0) + 1;
-    const isJapanese = /[\u3040-\u30ff\u4e00-\u9faf]/.test(word || reading);
+    if (ext === 'doc') {
+      const reader = new FileReader();
+      reader.onload = async (ev) => {
+        try {
+          let parsed = [];
+          if (typeof JSZip !== 'undefined') {
+            try {
+              parsed = await parseDocxArrayBuffer(ev.target.result);
+            } catch {}
+          }
+          if (parsed.length < 4) {
+            parsed = extractLegacyDocText(ev.target.result);
+          }
+          if (parsed.length < 4) {
+            if (fileStatus) {
+              fileStatus.textContent = '❌ File .doc cũ khó bóc tách trực tiếp; hãy mở Word và lưu thành .docx hoặc .csv/.xlsx.';
+              fileStatus.style.color = '#fb7185';
+            }
+            return;
+          }
+          vocabList = parsed;
+          if (deckName) deckName.textContent = `${file.name} (${vocabList.length} từ)`;
+          if (fileStatus) {
+            fileStatus.textContent = `✅ Đã nạp ${vocabList.length} từ từ "${file.name}" (đã chọn tất cả).`;
+            fileStatus.style.color = '#34d399';
+          }
+          renderVocabSelector();
+          saveVocabSnapshot(vocabList);
+        } catch {
+          if (fileStatus) {
+            fileStatus.textContent = '❌ Không đọc được file .doc. Hãy lưu sang .docx hoặc .csv.';
+            fileStatus.style.color = '#fb7185';
+          }
+        }
+      };
+      reader.readAsArrayBuffer(file);
+      return;
+    }
 
-    vocabList.push({
-      id: nextId,
+    if (ext === 'xlsx' || ext === 'xls') {
+      if (typeof XLSX === 'undefined') {
+        if (fileStatus) {
+          fileStatus.textContent = '❌ Thư viện đọc Excel (SheetJS) chưa tải được. Hãy kiểm tra mạng hoặc dùng CSV/JSON/TXT.';
+          fileStatus.style.color = '#fb7185';
+        }
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const data = new Uint8Array(ev.target.result);
+          const workbook = XLSX.read(data, { type: 'array' });
+          const firstSheetName = workbook.SheetNames[0];
+          const worksheet = workbook.Sheets[firstSheetName];
+          const rows = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: '' });
+          const parsed = parseRowsToVocab(rows);
+
+          if (parsed.length < 4) {
+            if (fileStatus) {
+              fileStatus.textContent = '❌ File Excel cần có ít nhất 4 dòng từ vựng hợp lệ (Từ | Cách đọc [tuỳ chọn] | Nghĩa).';
+              fileStatus.style.color = '#fb7185';
+            }
+            return;
+          }
+
+          vocabList = parsed;
+          if (deckName) deckName.textContent = `${file.name} (${vocabList.length} từ)`;
+          if (fileStatus) {
+            fileStatus.textContent = `✅ Đã nạp ${vocabList.length} từ từ Excel "${file.name}" (đã chọn tất cả).`;
+            fileStatus.style.color = '#34d399';
+          }
+          renderVocabSelector();
+          saveVocabSnapshot(vocabList);
+        } catch (err) {
+          console.error(err);
+          if (fileStatus) {
+            fileStatus.textContent = '❌ Không đọc được file Excel. Vui lòng kiểm tra lại định dạng bảng.';
+            fileStatus.style.color = '#fb7185';
+          }
+        }
+      };
+      reader.readAsArrayBuffer(file);
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      try {
+        const parsed = parseVocabContent(ev.target.result, ext);
+        if (parsed.length < 4) {
+          if (fileStatus) {
+            fileStatus.textContent = '❌ File cần có ít nhất 4 từ vựng hợp lệ (Từ, Cách đọc [tuỳ chọn], Nghĩa).';
+            fileStatus.style.color = '#fb7185';
+          }
+          return;
+        }
+        vocabList = parsed;
+        if (deckName) deckName.textContent = `${file.name} (${vocabList.length} từ)`;
+        if (fileStatus) {
+          fileStatus.textContent = `✅ Đã nạp ${vocabList.length} từ từ "${file.name}" (đã chọn tất cả).`;
+          fileStatus.style.color = '#34d399';
+        }
+        renderVocabSelector();
+        saveVocabSnapshot(vocabList);
+      } catch {
+        if (fileStatus) {
+          fileStatus.textContent = '❌ Lỗi đọc file. Vui lòng kiểm tra định dạng CSV / TXT / JSON / XLSX / DOCX.';
+          fileStatus.style.color = '#fb7185';
+        }
+      }
+    };
+    reader.readAsText(file, 'UTF-8');
+  });
+
+  const addWordBtn = document.getElementById('add-word-btn');
+  const newWordInput = document.getElementById('new-word-input');
+  const newReadingInput = document.getElementById('new-reading-input');
+  const newMeaningInput = document.getElementById('new-meaning-input');
+  const manualAddStatus = document.getElementById('manual-add-status');
+
+  addWordBtn?.addEventListener('click', () => {
+    const word = newWordInput?.value.trim() || '';
+    const reading = newReadingInput?.value.trim() || '';
+    const meaning = newMeaningInput?.value.trim() || '';
+
+    if (!word || !meaning) {
+      if (manualAddStatus) {
+        manualAddStatus.textContent = '⚠️ Vui lòng nhập đầy đủ cả Từ vựng và Nghĩa tiếng Việt.';
+        manualAddStatus.style.color = '#fb7185';
+      }
+      return;
+    }
+
+    vocabList.unshift({
+      id: Date.now() + Math.random(),
       word,
       reading,
       meaning,
-      lang: isJapanese ? 'ja-JP' : 'en-US',
       selected: true
     });
 
-    document.getElementById('deck-name').textContent = `Bộ từ của bạn (${vocabList.length} từ)`;
-    wordEl.value = '';
-    readingEl.value = '';
-    meaningEl.value = '';
-    wordEl.focus();
-
-    statusEl.style.color = '#34d399';
-    statusEl.textContent = `✅ Đã thêm "${word}" — ${meaning}`;
-
-    renderVocabSelector();
-    saveVocabSnapshot(vocabList);
-  };
-
-  document.getElementById('add-word-btn')?.addEventListener('click', handleAddManualWord);
-  document.getElementById('new-meaning-input')?.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      handleAddManualWord();
+    if (newWordInput) newWordInput.value = '';
+    if (newReadingInput) newReadingInput.value = '';
+    if (newMeaningInput) newMeaningInput.value = '';
+    if (deckName) deckName.textContent = `Bộ từ tùy chỉnh (${vocabList.length} từ)`;
+    if (manualAddStatus) {
+      manualAddStatus.textContent = `✅ Đã thêm "${word}" vào danh sách và tự động chọn tham gia trận!`;
+      manualAddStatus.style.color = '#34d399';
     }
-  });
 
-  document.getElementById('select-all-btn')?.addEventListener('click', () => {
-    vocabList.forEach(w => (w.selected = true));
     renderVocabSelector();
     saveVocabSnapshot(vocabList);
   });
 
-  document.getElementById('deselect-all-btn')?.addEventListener('click', () => {
-    vocabList.forEach(w => (w.selected = false));
+  document.getElementById('select-all-vocab-btn')?.addEventListener('click', () => {
+    vocabList.forEach(w => { w.selected = true; });
     renderVocabSelector();
     saveVocabSnapshot(vocabList);
   });
 
-  document.getElementById('reset-sample-btn')?.addEventListener('click', () => {
+  document.getElementById('clear-all-vocab-btn')?.addEventListener('click', () => {
+    vocabList.forEach(w => { w.selected = false; });
+    renderVocabSelector();
+    saveVocabSnapshot(vocabList);
+  });
+
+  document.getElementById('reset-default-vocab-btn')?.addEventListener('click', () => {
     vocabList = DEFAULT_SAMPLE_VOCAB.map(item => ({ ...item }));
-    document.getElementById('deck-name').textContent = `Bộ mẫu Anh - Nhật (${vocabList.length} từ)`;
-    const statusEl = document.getElementById('manual-add-status');
-    if (statusEl) {
-      statusEl.style.color = '#bae6fd';
-      statusEl.textContent = '↩️ Đã khôi phục bộ từ mẫu.';
+    if (deckName) deckName.textContent = `Bộ mẫu Anh - Nhật (${vocabList.length} từ)`;
+    if (fileStatus) fileStatus.textContent = '';
+    if (manualAddStatus) {
+      manualAddStatus.textContent = '↩️ Đã khôi phục bộ từ vựng mẫu mặc định.';
+      manualAddStatus.style.color = '#7dd3fc';
     }
     renderVocabSelector();
     saveVocabSnapshot(vocabList);
-  });
-
-  document.getElementById('word-file')?.addEventListener('change', async function (e) {
-    const file = e.target.files[0];
-    if (!file) return;
-    const statusEl = document.getElementById('upload-status');
-
-    try {
-      const arrayBuffer = await file.arrayBuffer();
-      const result = await mammoth.convertToHtml({ arrayBuffer });
-      const parser = new DOMParser();
-      const doc = parser.parseFromString(result.value, 'text/html');
-      const table = doc.querySelector('table');
-
-      if (!table) throw new Error('Không tìm thấy bảng 2 cột trong file Word!');
-
-      const rows = Array.from(table.querySelectorAll('tr'));
-      const parsedList = [];
-
-      rows.forEach((row, idx) => {
-        const cells = row.querySelectorAll('td, th');
-        if (cells.length < 2) return;
-        const col1 = cells[0].textContent.trim();
-        const col2 = cells[1].textContent.trim();
-        if (!col1 || !col2) return;
-        if (idx === 0 && (col1.toLowerCase().includes('từ') || col1.toLowerCase().includes('word'))) return;
-
-        let word = col1;
-        let reading = '';
-        const match = col1.match(/^(.+?)\s*[\(（](.+?)[\)）]$/);
-        if (match) {
-          word = match[1].trim();
-          reading = match[2].trim();
-        }
-
-        const isJapanese = /[\u3040-\u30ff\u4e00-\u9faf]/.test(word);
-        parsedList.push({
-          id: idx + 1,
-          word,
-          reading,
-          meaning: col2,
-          lang: isJapanese ? 'ja-JP' : 'en-US',
-          selected: true
-        });
-      });
-
-      if (parsedList.length < 4) throw new Error('Cần ít nhất 4 từ vựng để tạo câu hỏi!');
-
-      vocabList = parsedList;
-      document.getElementById('deck-name').textContent = `${file.name} (${vocabList.length} từ)`;
-      statusEl.style.color = '#34d399';
-      statusEl.textContent = `✅ Đã nạp thành công ${vocabList.length} từ!`;
-      renderVocabSelector();
-      saveVocabSnapshot(vocabList);
-    } catch (err) {
-      statusEl.style.color = '#f43f5e';
-      statusEl.textContent = `❌ ${err.message}`;
-    }
   });
 }

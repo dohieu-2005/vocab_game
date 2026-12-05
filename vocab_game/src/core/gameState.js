@@ -4,10 +4,23 @@ export const BOT_LEVELS = {
   HARD: { name: 'Bot Cao Thủ', minRatio: 0.14, maxRatio: 0.32, acc: 0.92 }
 };
 
+// Sửa chủ đề mặc định tại đây khi cần đổi bằng code (hoặc thêm key mới vào EVENT_THEMES)
+export const ACTIVE_EVENT_THEME = 'noel';
+
+export const EVENT_THEMES = {
+  noel: { label: 'Giáng Sinh', folder: './vocab_game/ảnh/noel' },
+  tet: { label: 'Tết Nguyên Đán', folder: './vocab_game/ảnh/tet' },
+  he: { label: 'Mùa Hè', folder: './vocab_game/ảnh/he' },
+  root: { label: 'Mặc định', folder: './vocab_game/ảnh' }
+};
+
 export const USER_VOCAB_STORAGE_KEY = 'dino_vocab_user_data_v1';
 
 export const state = {
   gameMode: 'PVE', // 'PVE' | 'PVP'
+  eventTheme: ACTIVE_EVENT_THEME,
+  matchSessionId: 0,
+  matchActive: false,
   activeStudyList: [],
   questionQueue: [],
   currentDifficulty: 'MEDIUM',
@@ -17,10 +30,19 @@ export const state = {
   computedMaxRounds: 8,
   roundDuration: 10,
 
+  audio: {
+    voiceVolume: 1.0,   // 0.0 -> 1.0
+    voiceMuted: false,
+    musicVolume: 0.35,  // 0.0 -> 1.0
+    musicEnabled: true
+  },
+
   round: 1,
   roundStartTime: 0,
   timerInterval: null,
   botTimeout: null,
+  nextRoundTimeout: null,
+  endGameTimeout: null,
   roundResolved: false,
   currentQuestion: null,
   wrongWords: [],
@@ -39,13 +61,39 @@ export const state = {
 };
 
 export function clearActiveTimers() {
-  clearInterval(state.timerInterval);
-  clearTimeout(state.botTimeout);
-  state.timerInterval = null;
-  state.botTimeout = null;
+  if (state.timerInterval !== null) {
+    clearInterval(state.timerInterval);
+    state.timerInterval = null;
+  }
+  if (state.botTimeout !== null) {
+    clearTimeout(state.botTimeout);
+    state.botTimeout = null;
+  }
+  if (state.nextRoundTimeout !== null) {
+    clearTimeout(state.nextRoundTimeout);
+    state.nextRoundTimeout = null;
+  }
+  if (state.endGameTimeout !== null) {
+    clearTimeout(state.endGameTimeout);
+    state.endGameTimeout = null;
+  }
+  if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+    try {
+      window.speechSynthesis.cancel();
+    } catch {}
+  }
+}
+
+export function bumpMatchSession() {
+  state.matchSessionId += 1;
+  return state.matchSessionId;
 }
 
 export function showOnlyScreen(screenId) {
+  if (screenId !== 'combat-screen') {
+    state.matchActive = false;
+    bumpMatchSession();
+  }
   clearActiveTimers();
   ['mode-screen', 'pvp-placeholder-screen', 'lobby-screen', 'combat-screen', 'gameover-screen'].forEach(id => {
     const el = document.getElementById(id);
@@ -66,7 +114,8 @@ export function saveVocabSnapshot(vocabList) {
         hpMode: state.hpMode,
         roundMode: state.roundMode,
         roundDuration: state.roundDuration,
-        currentDifficulty: state.currentDifficulty
+        currentDifficulty: state.currentDifficulty,
+        audio: { ...state.audio }
       },
       updatedAt: Date.now()
     };
@@ -85,6 +134,8 @@ export function loadVocabSnapshot(defaultList) {
     if (saved.deckName && document.getElementById('deck-name')) {
       document.getElementById('deck-name').textContent = saved.deckName;
     }
+
+    state.eventTheme = EVENT_THEMES[ACTIVE_EVENT_THEME] ? ACTIVE_EVENT_THEME : 'noel';
 
     if (saved.settings) {
       if (saved.settings.hpMode) {
@@ -109,6 +160,18 @@ export function loadVocabSnapshot(defaultList) {
         document.querySelectorAll('.diff-btn').forEach(btn => {
           btn.classList.toggle('active', btn.dataset.level === state.currentDifficulty);
         });
+      }
+      if (saved.settings.audio) {
+        state.audio = {
+          voiceVolume: typeof saved.settings.audio.voiceVolume === 'number'
+            ? Math.min(1, Math.max(0, saved.settings.audio.voiceVolume))
+            : 1.0,
+          voiceMuted: Boolean(saved.settings.audio.voiceMuted),
+          musicVolume: typeof saved.settings.audio.musicVolume === 'number'
+            ? Math.min(1, Math.max(0, saved.settings.audio.musicVolume))
+            : 0.35,
+          musicEnabled: saved.settings.audio.musicEnabled !== false
+        };
       }
     }
 

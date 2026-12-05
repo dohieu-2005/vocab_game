@@ -1,27 +1,28 @@
 /* =====================================================================
-   [CSS-01] CẤU HÌNH FONT & ĐƯỜNG DẪN ẢNH GIAO DIỆN (ĐỔI ẢNH TẠI ĐÂY)
+   [CSS-01] CẤU HÌNH FONT & ĐƯỜNG DẪN ẢNH GIAO DIỆN THEO CHỦ ĐỀ SỰ KIỆN
    ===================================================================== */
 :root {
   --font-main: "Be Vietnam Pro", "Noto Sans JP", system-ui, -apple-system, sans-serif;
+  --theme-dir: "./vocab_game/ảnh/noel";
 
   /* 1. Ảnh nền toàn trang (1920x1080, 16:9) */
-  --img-bg-main: url("./vocab_game/ảnh/ui/bg-main.png");
+  --img-bg-main: url("./vocab_game/ảnh/noel/bg-main.png");
 
   /* 2. Ảnh khung thẻ chọn chế độ PvE & PvP (600x720, tỉ lệ 5:6) */
-  --img-card-pve: url("./vocab_game/ảnh/ui/card-pve.png");
-  --img-card-pvp: url("./vocab_game/ảnh/ui/card-pvp.png");
+  --img-card-pve: url("./vocab_game/ảnh/noel/card-pve.png");
+  --img-card-pvp: url("./vocab_game/ảnh/noel/card-pvp.png");
 
   /* 3. Ảnh nút bấm chính (640x110, ~6:1) */
-  --img-btn-primary: url("./vocab_game/ảnh/ui/btn-primary.png");
-  --img-btn-primary-hover: url("./vocab_game/ảnh/ui/btn-primary-hover.png");
+  --img-btn-primary: url("./vocab_game/ảnh/noel/btn-primary.png");
+  --img-btn-primary-hover: url("./vocab_game/ảnh/noel/btn-primary-hover.png");
 
   /* 4. Ảnh nút bấm phụ (480x96, 5:1) */
-  --img-btn-secondary: url("./vocab_game/ảnh/ui/btn-secondary.png");
-  --img-btn-secondary-hover: url("./vocab_game/ảnh/ui/btn-secondary-hover.png");
+  --img-btn-secondary: url("./vocab_game/ảnh/noel/btn-secondary.png");
+  --img-btn-secondary-hover: url("./vocab_game/ảnh/noel/btn-secondary-hover.png");
 
   /* 5. Ảnh nút chọn độ khó Bot (320x80, 4:1) */
-  --img-btn-diff: url("./vocab_game/ảnh/ui/btn-diff.png");
-  --img-btn-diff-active: url("./vocab_game/ảnh/ui/btn-diff-active.png");
+  --img-btn-diff: url("./vocab_game/ảnh/noel/btn-diff.png");
+  --img-btn-diff-active: url("./vocab_game/ảnh/noel/btn-diff-active.png");
 }
 
 *,
@@ -46,8 +47,11 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   color: #f8fafc;
-  background-color: #0b1930;
-  background-image: var(--img-bg-main);
+  background-color: #09162b;
+  background-image:
+    radial-gradient(circle at 18% 12%, rgba(251, 191, 36, 0.14), transparent 36%),
+    radial-gradient(circle at 84% 18%, rgba(56, 189, 248, 0.14), transparent 38%),
+    var(--img-bg-main);
   background-position: center;
   background-size: cover;
   background-repeat: no-repeat;
@@ -80,31 +84,69 @@ input::placeholder {
   display: none;
 }
 
-/* Khung chính bao bọc màn hình - nền trong đậm hơn & viền vàng kim rõ nét */
+/* Hệ thống icon hình ảnh (.art-icon) thay vì emoji */
+.art-icon {
+  display: inline-block;
+  object-fit: contain;
+  flex-shrink: 0;
+  vertical-align: middle;
+}
+
+.art-icon-sm {
+  width: 17px;
+  height: 17px;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.7));
+}
+
+.art-icon-gear {
+  width: 20px;
+  height: 20px;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.8));
+}
+
+.banner-art-left,
+.banner-art-right {
+  width: 24px;
+  height: 24px;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.7));
+}
+
+.banner-art-left {
+  margin-right: 10px;
+}
+
+.banner-art-right {
+  margin-left: 10px;
+}
+
+.label-with-art {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
 .game-container {
   position: relative;
-  width: min(94vw, 940px);
+  width: min(94vw, 960px);
   height: calc(100dvh - 18px);
-  max-height: 780px;
+  max-height: 790px;
   margin: 9px auto;
-  padding: 24px 32px 20px;
-  border-radius: 22px;
-  background: linear-gradient(180deg, rgba(8, 20, 44, 0.91) 0%, rgba(6, 15, 34, 0.89) 100%);
+  padding: 22px 30px 18px;
+  border-radius: 24px;
+  background: linear-gradient(180deg, rgba(7, 20, 42, 0.93) 0%, rgba(5, 14, 31, 0.91) 100%);
   border: 3px solid #fbbf24;
   box-shadow:
-    0 0 0 2px rgba(120, 53, 15, 0.75),
-    0 0 24px rgba(251, 191, 36, 0.35),
-    inset 0 0 0 1px rgba(254, 240, 138, 0.45),
-    0 20px 46px rgba(0, 0, 0, 0.65);
+    0 0 0 2px rgba(185, 28, 28, 0.78),
+    0 0 28px rgba(251, 191, 36, 0.32),
+    inset 0 0 0 1px rgba(254, 240, 138, 0.42),
+    0 20px 48px rgba(0, 0, 0, 0.7);
   display: flex;
   flex-direction: column;
   gap: 8px;
   overflow: hidden;
 }
 
-/* =====================================================================
-   [CSS-02] KHUNG MÀN HÌNH CON (.screen) & BANNER TIÊU ĐỀ
-   ===================================================================== */
 .screen {
   position: relative;
   flex: 1 1 auto;
@@ -112,12 +154,12 @@ input::placeholder {
   width: 100%;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: 2px 4px;
+  padding: 2px 6px 4px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   scrollbar-width: thin;
-  scrollbar-color: rgba(251, 191, 36, 0.45) transparent;
+  scrollbar-color: rgba(251, 191, 36, 0.5) transparent;
 }
 
 .screen::-webkit-scrollbar {
@@ -125,7 +167,7 @@ input::placeholder {
 }
 
 .screen::-webkit-scrollbar-thumb {
-  background: rgba(251, 191, 36, 0.45);
+  background: rgba(251, 191, 36, 0.5);
   border-radius: 999px;
 }
 
@@ -139,52 +181,45 @@ input::placeholder {
   flex-shrink: 0;
   align-self: center;
   width: fit-content;
-  max-width: 100%;
+  max-width: calc(100% - 92px);
   margin-top: 2px;
   padding: 8px 26px;
   border-radius: 999px;
   background: linear-gradient(180deg, #b91c1c 0%, #7f1d1d 100%);
-  border: 2px solid #f59e0b;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  border: 2px solid #fbbf24;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.22);
   display: flex;
   align-items: center;
   justify-content: center;
   text-align: center;
 }
 
-.banner-bells {
-  display: none;
-}
-
 .title {
   margin: 0;
-  font-size: clamp(1rem, 2.2vw, 1.4rem);
-  font-weight: 800;
+  font-size: 2.0rem;
+  font-weight: 900;
   letter-spacing: 0.03em;
   line-height: 1.2;
   color: #fff3b0;
   text-transform: uppercase;
-  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
 }
 
 .subtitle {
   flex-shrink: 0;
   margin: 0;
-  font-size: 0.88rem;
+  font-size: 1.25rem;
   font-weight: 600;
   line-height: 1.35;
-  color: #cbd5e1;
+  color: #e2e8f0;
   text-align: center;
 }
 
 .subtitle strong {
-  font-weight: 700;
+  font-weight: 800;
   color: #fde68a;
 }
 
-/* =====================================================================
-   [CSS-03] MÀN HÌNH CHỌN CHẾ ĐỘ (#mode-screen) - TỈ LỆ 5:6 (600x720)
-   ===================================================================== */
 #mode-screen {
   justify-content: space-between;
   gap: 6px;
@@ -293,6 +328,7 @@ input::placeholder {
   display: flex;
   align-items: center;
   justify-content: center;
+  pointer-events: none;
 }
 
 @keyframes modeLogoWiggle {
@@ -322,10 +358,10 @@ input::placeholder {
   transform-origin: center bottom;
   transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), filter 0.24s ease;
   filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.65));
+  pointer-events: none;
 }
 
-.mode-card:hover .mode-cutout-img,
-.mode-cutout-img:hover {
+.mode-card:hover .mode-cutout-img {
   animation: modeLogoWiggle 0.75s ease-in-out infinite;
   filter: drop-shadow(0 15px 20px rgba(0, 0, 0, 0.8));
 }
@@ -339,10 +375,10 @@ input::placeholder {
   height: 9%;
   padding: 0 6px;
   z-index: 3;
-  display: content-box;
+  display: center;
   align-items: center;
   justify-content: center;
-  font-size: clamp(0.64rem, 1.1vw, 0.78rem);
+  font-size: clamp(0.75rem, 1.3vw, 0.95rem);
   font-weight: 700;
   line-height: 1.18;
   color: #ffffff;
@@ -362,12 +398,12 @@ input::placeholder {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 7px;
   padding: 5px 16px;
   border-radius: 999px;
-  background: rgba(8, 17, 33, 0.78);
-  border: 1.5px solid rgba(251, 191, 36, 0.65);
-  font-size: 0.84rem;
+  background: rgba(8, 17, 33, 0.85);
+  border: 1.5px solid rgba(251, 191, 36, 0.7);
+  font-size: 1.25rem;
   font-weight: 600;
   color: #fde047;
 }
@@ -376,16 +412,13 @@ input::placeholder {
   color: #ffffff;
 }
 
-/* =====================================================================
-   [CSS-04] MÀN HÌNH PHỤ PvP (#pvp-placeholder-screen)
-   ===================================================================== */
 .pvp-empty-box {
   flex: 1 1 auto;
   min-height: 0;
   padding: 18px;
   border-radius: 16px;
-  background: rgba(8, 17, 33, 0.8);
-  border: 1.5px solid rgba(251, 191, 36, 0.35);
+  background: rgba(8, 18, 36, 0.86);
+  border: 1.5px solid rgba(251, 191, 36, 0.42);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -394,8 +427,11 @@ input::placeholder {
   text-align: center;
 }
 
-.pvp-empty-icon {
-  font-size: 2rem;
+.pvp-art-banner {
+  width: 72px;
+  height: 72px;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.65));
 }
 
 .pvp-empty-box h3 {
@@ -422,19 +458,50 @@ input::placeholder {
   color: #7dd3fc;
 }
 
-/* =====================================================================
-   [CSS-05] SẢNH CHỜ CÀI ĐẶT PvE (#lobby-screen)
-   ===================================================================== */
+.lobby-hero-header {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.lobby-deck-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(20, 83, 45, 0.52), rgba(15, 29, 54, 0.9), rgba(153, 27, 27, 0.48));
+  border: 1px solid rgba(251, 191, 36, 0.45);
+}
+
+.deck-dino-badge {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.65));
+}
+
+.lobby-top-row {
+  flex-shrink: 0;
+  display: grid;
+  grid-template-columns: minmax(220px, 0.85fr) minmax(0, 1.35fr);
+  gap: 8px;
+}
+
 .upload-box,
 .manual-add-box,
 .vocab-selector-box,
 .slider-section,
 .difficulty-box {
   flex-shrink: 0;
-  padding: 8px 12px;
-  border-radius: 12px;
-  background: rgba(8, 17, 33, 0.82);
-  border: 1px solid rgba(148, 163, 184, 0.24);
+  padding: 9px 13px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(11, 25, 49, 0.9) 0%, rgba(7, 17, 35, 0.92) 100%);
+  border: 1.5px solid rgba(251, 191, 36, 0.28);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -444,22 +511,36 @@ input::placeholder {
 .manual-add-title,
 .slider-section label,
 .setting-item label {
-  font-size: 0.86rem;
+  font-size: 0.85rem;
   font-weight: 700;
   color: #fde68a;
-  display: flex;
-  align-items: center;
-  gap: 6px;
 }
 
 .upload-box input[type="file"] {
-  font-size: 0.84rem;
+  font-size: 0.8rem;
   color: #cbd5e1;
+  max-width: 100%;
+}
+
+.upload-box input[type="file"]::file-selector-button {
+  margin-right: 8px;
+  padding: 4px 10px;
+  border-radius: 7px;
+  border: 1px solid rgba(251, 191, 36, 0.55);
+  background: linear-gradient(180deg, #1e3a5f 0%, #0f1f38 100%);
+  color: #fde68a;
+  font-weight: 700;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+.upload-box input[type="file"]::file-selector-button:hover {
+  filter: brightness(1.12);
 }
 
 .status-text {
   margin: 0;
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   font-weight: 600;
   color: #7dd3fc;
 }
@@ -470,15 +551,18 @@ input::placeholder {
 
 .warning-text {
   margin: 0;
-  font-size: 0.83rem;
+  font-size: 0.82rem;
   font-weight: 700;
   color: #fda4af;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .manual-add-form {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) auto;
-  gap: 8px;
+  gap: 7px;
   align-items: center;
 }
 
@@ -486,20 +570,26 @@ input::placeholder {
 .custom-select {
   width: 100%;
   min-width: 0;
-  height: 36px;
-  padding: 6px 10px;
-  border-radius: 8px;
-  border: 1px solid rgba(148, 163, 184, 0.35);
-  background: rgba(12, 24, 46, 0.94);
+  height: 35px;
+  padding: 5px 10px;
+  border-radius: 9px;
+  border: 1px solid rgba(251, 191, 36, 0.28);
+  background: rgba(10, 22, 43, 0.96);
   color: #f8fafc;
-  font-size: 0.85rem;
+  font-size: 0.84rem;
   font-weight: 500;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .manual-input:focus,
 .custom-select:focus {
   outline: none;
-  border-color: #38bdf8;
+  border-color: #fbbf24;
+  box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.2);
+}
+
+.vocab-selector-box {
+  border-color: rgba(52, 211, 153, 0.35);
 }
 
 .vocab-selector-header {
@@ -508,7 +598,7 @@ input::placeholder {
   justify-content: space-between;
   gap: 8px;
   flex-wrap: wrap;
-  font-size: 0.86rem;
+  font-size: 0.85rem;
   font-weight: 700;
   color: #f8fafc;
 }
@@ -520,32 +610,38 @@ input::placeholder {
 }
 
 .mini-btn {
-  height: 34px;
+  height: 33px;
   padding: 5px 11px;
   border-radius: 8px;
-  border: 1px solid #f59e0b;
-  background: linear-gradient(180deg, #d97706 0%, #92400e 100%);
-  color: #ffffff;
-  font-size: 0.82rem;
+  border: 1px solid #fbbf24;
+  background: linear-gradient(180deg, #b91c1c 0%, #7f1d1d 100%);
+  color: #fffbeb;
+  font-size: 0.8rem;
   font-weight: 700;
   white-space: nowrap;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 5px;
   cursor: pointer;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+  transition: transform 0.12s ease, filter 0.12s ease;
 }
 
 .mini-btn:hover {
-  filter: brightness(1.08);
+  transform: translateY(-1px);
+  filter: brightness(1.1);
 }
 
 .vocab-list-container {
-  max-height: 124px;
+  max-height: 118px;
   overflow-y: auto;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
   padding-right: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(251, 191, 36, 0.4) transparent;
 }
 
 .vocab-item-row {
@@ -554,17 +650,24 @@ input::placeholder {
   justify-content: space-between;
   gap: 8px;
   padding: 6px 10px;
-  border-radius: 8px;
-  background: rgba(18, 35, 65, 0.94);
-  border: 1px solid rgba(148, 163, 184, 0.22);
+  border-radius: 9px;
+  background: linear-gradient(90deg, rgba(16, 36, 66, 0.95) 0%, rgba(12, 27, 50, 0.95) 100%);
+  border: 1px solid rgba(148, 163, 184, 0.24);
   cursor: pointer;
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+
+.vocab-item-row:hover {
+  border-color: rgba(251, 191, 36, 0.55);
+  background: linear-gradient(90deg, rgba(22, 49, 86, 0.98) 0%, rgba(15, 34, 62, 0.98) 100%);
 }
 
 .vocab-item-row input[type="checkbox"] {
   width: 15px;
   height: 15px;
   flex-shrink: 0;
-  accent-color: #38bdf8;
+  accent-color: #22c55e;
+  cursor: pointer;
 }
 
 .vocab-item-text {
@@ -577,9 +680,9 @@ input::placeholder {
 
 .vocab-item-word {
   font-weight: 700;
-  font-size: 0.88rem;
+  font-size: 0.87rem;
   line-height: 1.3;
-  color: #f8fafc;
+  color: #fef08a;
   overflow-wrap: anywhere;
 }
 
@@ -587,7 +690,7 @@ input::placeholder {
   font-size: 0.8rem;
   font-weight: 500;
   line-height: 1.3;
-  color: #cbd5e1;
+  color: #e2e8f0;
   overflow-wrap: anywhere;
 }
 
@@ -595,13 +698,17 @@ input::placeholder {
   flex-shrink: 0;
   padding: 3px 8px;
   border-radius: 6px;
-  border: 1px solid rgba(251, 113, 133, 0.45);
-  background: rgba(190, 18, 60, 0.28);
-  color: #fda4af;
-  font-size: 0.78rem;
+  border: 1px solid rgba(251, 113, 133, 0.5);
+  background: rgba(153, 27, 27, 0.42);
+  color: #fecdd3;
+  font-size: 0.76rem;
   font-weight: 700;
   white-space: nowrap;
   cursor: pointer;
+}
+
+.remove-word-btn:hover {
+  background: rgba(190, 18, 60, 0.72);
 }
 
 .settings-grid {
@@ -613,12 +720,25 @@ input::placeholder {
 
 .setting-item {
   padding: 8px 12px;
-  border-radius: 12px;
-  background: rgba(8, 17, 33, 0.82);
-  border: 1px solid rgba(148, 163, 184, 0.24);
+  border-radius: 13px;
+  background: linear-gradient(180deg, rgba(11, 25, 49, 0.9) 0%, rgba(7, 17, 35, 0.92) 100%);
+  border: 1.5px solid rgba(251, 191, 36, 0.28);
   display: flex;
   flex-direction: column;
   gap: 5px;
+}
+
+.setting-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.audio-mini-btn {
+  height: 26px;
+  padding: 2px 9px;
+  font-size: 0.76rem;
 }
 
 .candy-range {
@@ -630,8 +750,8 @@ input::placeholder {
 .range-marks {
   display: flex;
   justify-content: space-between;
-  font-size: 0.78rem;
-  font-weight: 500;
+  font-size: 0.74rem;
+  font-weight: 600;
   color: #94a3b8;
 }
 
@@ -641,17 +761,16 @@ input::placeholder {
   gap: 8px;
 }
 
-/* Nút chọn độ khó (320x80, tỉ lệ 4:1) */
 .diff-btn {
   aspect-ratio: 4 / 1;
   width: 100%;
-  min-height: 36px;
-  max-height: 44px;
+  min-height: 38px;
+  max-height: 46px;
   padding: 6px 10px;
-  border-radius: 9px;
-  border: 1.5px solid rgba(148, 163, 184, 0.35);
-  background-color: rgba(18, 35, 65, 0.94);
-  background-image: var(--img-btn-diff), linear-gradient(180deg, #1a335e 0%, #102140 100%);
+  border-radius: 10px;
+  border: 1.5px solid rgba(251, 191, 36, 0.35);
+  background-color: rgba(16, 34, 64, 0.95);
+  background-image: var(--img-btn-diff), linear-gradient(180deg, #17315a 0%, #0d1d38 100%);
   background-position: center;
   background-size: 100% 100%;
   background-repeat: no-repeat;
@@ -659,21 +778,41 @@ input::placeholder {
   font-size: 0.84rem;
   font-weight: 700;
   white-space: nowrap;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   cursor: pointer;
-  transition: transform 0.14s ease, filter 0.14s ease;
+  transition: transform 0.14s ease, filter 0.14s ease, border-color 0.14s ease;
+}
+
+.diff-icon {
+  width: 18px;
+  height: 18px;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.8));
 }
 
 .diff-btn:hover {
   transform: translateY(-2px);
+  border-color: rgba(251, 191, 36, 0.75);
   filter: brightness(1.08);
 }
 
 .diff-btn.active {
   background-color: #991b1b;
-  background-image: var(--img-btn-diff-active), linear-gradient(180deg, #dc2626 0%, #991b1b 100%);
-  border-color: #fbbf24;
+  background-image: var(--img-btn-diff-active), linear-gradient(180deg, #dc2626 0%, #881337 100%);
+  border-color: #fde047;
   color: #ffffff;
+  box-shadow: 0 0 12px rgba(251, 191, 36, 0.35);
+}
+
+.lobby-cta-stack {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 2px;
 }
 
 .lobby-back-row {
@@ -682,9 +821,6 @@ input::placeholder {
   justify-content: center;
 }
 
-/* =====================================================================
-   [CSS-06] MÀN HÌNH CHIẾN ĐẤU (#combat-screen)
-   ===================================================================== */
 #combat-screen {
   justify-content: space-between;
 }
@@ -820,13 +956,16 @@ input::placeholder {
 }
 
 .speak-btn {
-  padding: 4px 12px;
+  padding: 5px 13px;
   border-radius: 999px;
   border: 1px solid #38bdf8;
-  background: rgba(14, 116, 144, 0.35);
+  background: rgba(14, 116, 144, 0.38);
   color: #bae6fd;
-  font-size: 0.8rem;
+  font-size: 0.82rem;
   font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   cursor: pointer;
 }
 
@@ -889,9 +1028,6 @@ input::placeholder {
   text-align: center;
 }
 
-/* =====================================================================
-   [CSS-07] MÀN HÌNH KẾT THÚC (#gameover-screen) & NÚT CHÍNH/PHỤ
-   ===================================================================== */
 #gameover-screen {
   justify-content: center;
   align-items: center;
@@ -996,7 +1132,6 @@ input::placeholder {
   gap: 8px;
 }
 
-/* Nút chính (640x110, ~6:1) */
 .primary-btn,
 .rpg-btn-primary {
   flex-shrink: 0;
@@ -1042,7 +1177,6 @@ input::placeholder {
   cursor: not-allowed;
 }
 
-/* Nút phụ (480x96, 5:1) */
 .back-pill-btn,
 .rpg-btn-secondary {
   flex-shrink: 0;
@@ -1081,9 +1215,12 @@ input::placeholder {
   transform: translateY(1px);
 }
 
-/* =====================================================================
-   [CSS-08] RESPONSIVE MÀN HÌNH NHỎ (ĐIỆN THOẠI)
-   ===================================================================== */
+@media (max-width: 720px) {
+  .lobby-top-row {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (max-width: 680px) {
   .game-container {
     width: calc(100vw - 12px);
@@ -1091,6 +1228,17 @@ input::placeholder {
     margin: 7px auto;
     padding: 14px 12px;
     border-width: 2.5px;
+  }
+
+  .festive-banner {
+    max-width: calc(100% - 54px);
+    padding: 6px 14px;
+  }
+
+  .banner-art-left,
+  .banner-art-right {
+    width: 18px;
+    height: 18px;
   }
 
   .mode-cards-grid {
@@ -1138,4 +1286,101 @@ input::placeholder {
   .options-grid {
     grid-template-columns: 1fr;
   }
+}
+
+.audio-gear-widget {
+  position: absolute;
+  top: 20px;
+  left: 20px;
+  z-index: 40;
+}
+
+.audio-gear-btn {
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border-radius: 999px;
+  border: 2px solid #fbbf24;
+  background: linear-gradient(180deg, #991b1b 0%, #450a0a 100%);
+  color: #fde68a;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
+  transition: transform 0.22s ease, border-color 0.2s ease, filter 0.2s ease;
+}
+
+.audio-gear-btn:hover {
+  transform: rotate(35deg) scale(1.05);
+  filter: brightness(1.12);
+}
+
+.audio-gear-btn.open {
+  transform: rotate(90deg);
+  border-color: #38bdf8;
+}
+
+.audio-popover {
+  position: absolute;
+  top: 46px;
+  left: 0;
+  width: min(82vw, 290px);
+  padding: 12px;
+  border-radius: 14px;
+  background: rgba(7, 17, 36, 0.96);
+  border: 2px solid #fbbf24;
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.72);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.audio-popover-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.86rem;
+  font-weight: 800;
+  color: #fde68a;
+}
+
+.audio-close-btn {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: 6px;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  background: rgba(30, 41, 59, 0.9);
+  color: #f8fafc;
+  font-size: 0.8rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.audio-close-btn:hover {
+  border-color: #fb7185;
+  color: #fda4af;
+}
+
+.setting-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.audio-mini-btn {
+  height: 26px;
+  padding: 2px 9px;
+  font-size: 0.76rem;
+}
+#round-badge {/*vị trí của bage hiển thị hiệp*/
+  position: relative;
+  left: 30px; /* tăng để sang phải, giảm để sang trái */
+  top: 1px;   /* tăng để xuống dưới, giảm để lên trên */
 }

@@ -2,11 +2,12 @@ import {
   state,
   BOT_LEVELS,
   clearActiveTimers,
+  bumpMatchSession,
   showOnlyScreen,
   calculateBalancedHp
 } from '../core/gameState.js';
 import { getVocabList, getNextVocabWord, buildQuestionFromPool } from '../vocabulary/vocabManager.js';
-import { speak, updateStatsUI, showPopup, renderQuestionBoard } from '../ui/uiController.js';
+import { updateStatsUI, showPopup, renderQuestionBoard, speak } from '../ui/uiController.js';
 import { sendPvpMessage } from '../multiplayer/pvpClient.js';
 
 function setTextSafe(id, value) {
@@ -14,6 +15,14 @@ function setTextSafe(id, value) {
   if (el) {
     el.textContent = value;
   }
+}
+
+function triggerWordSpeech(wordItem) {
+  if (!wordItem) return;
+  const textToSpeak = wordItem.reading && /[\u4e00-\u9faf]/.test(wordItem.word)
+    ? wordItem.reading
+    : wordItem.word;
+  speak(textToSpeak, wordItem.lang);
 }
 
 function addWrongWordUnique(wordItem) {
@@ -25,6 +34,10 @@ function addWrongWordUnique(wordItem) {
   if (!exists) {
     state.wrongWords.push(wordItem);
   }
+}
+
+function isSessionValid(sessionId) {
+  return state.matchActive && state.matchSessionId === sessionId;
 }
 
 export function calcDamage(time, combo, mana) {
@@ -43,10 +56,14 @@ export function calcDamage(time, combo, mana) {
 }
 
 export function startPveMatch() {
-  state.gameMode = 'PVE';
   state.activeStudyList = getVocabList().filter(w => w.selected);
   if (state.activeStudyList.length < 4) return;
 
+  const sessionId = bumpMatchSession();
+  clearActiveTimers();
+
+  state.gameMode = 'PVE';
+  state.matchActive = true;
   state.questionQueue = [...state.activeStudyList].sort(() => Math.random() - 0.5);
   state.computedMaxHp = state.hpMode === 'AUTO'
     ? calculateBalancedHp(state.activeStudyList.length)
@@ -65,11 +82,15 @@ export function startPveMatch() {
   setTextSafe('battle-log', 'Trận đấu bắt đầu!');
 
   showOnlyScreen('combat-screen');
+  state.matchActive = true;
+  state.matchSessionId = sessionId;
+
   updateStatsUI();
-  startRound();
+  startRound(sessionId);
 }
 
-export function startRound() {
+export function startRound(sessionId = state.matchSessionId) {
+  if (!isSessionValid(sessionId)) return;
   if (!Array.isArray(state.activeStudyList) || state.activeStudyList.length === 0) return;
 
   state.roundResolved = false;
@@ -77,11 +98,17 @@ export function startRound() {
   state.currentQuestion = buildQuestionFromPool(target, state.activeStudyList);
 
   renderQuestionBoard(state.currentQuestion, state.round);
-  speak(target.reading || target.word, target.lang);
+  triggerWordSpeech(state.currentQuestion?.target);
 
   state.roundStartTime = Date.now();
-  clearInterval(state.timerInterval);
+  if (state.timerInterval !== null) clearInterval(state.timerInterval);
+
   state.timerInterval = setInterval(() => {
+    if (!isSessionValid(sessionId)) {
+      clearActiveTimers();
+      return;
+    }
+
     const elapsed = (Date.now() - state.roundStartTime) / 1000;
     const left = Math.max(0, state.roundDuration - elapsed);
 
@@ -92,7 +119,7 @@ export function startRound() {
     }
 
     if (left <= 0) {
-      resolveRound('TIMEOUT', state.roundDuration);
+      resolveRound('TIMEOUT', state.roundDuration, sessionId);
     }
   }, 100);
 
@@ -101,12 +128,13 @@ export function startRound() {
   const maxTime = state.roundDuration * cfg.maxRatio;
   const botDelay = (Math.random() * (maxTime - minTime) + minTime) * 1000;
 
-  clearTimeout(state.botTimeout);
+  if (state.botTimeout !== null) clearTimeout(state.botTimeout);
+
   state.botTimeout = setTimeout(() => {
-    if (state.roundResolved || state.gameMode !== 'PVE') return;
+    if (!isSessionValid(sessionId) || state.roundResolved || state.gameMode !== 'PVE') return;
 
     if (Math.random() < cfg.acc) {
-      resolveRound('BOT', botDelay / 1000);
+      resolveRound('BOT', botDelay / 1000, sessionId);
     } else {
       state.bot.hp = Math.max(0, state.bot.hp - 50);
       state.bot.combo = 0;
@@ -116,14 +144,17 @@ export function startRound() {
 
       if (state.bot.hp <= 0) {
         clearActiveTimers();
-        setTimeout(() => endGame('WIN', `Bạn đã hạ gục đối thủ sau ${state.round} từ!`), 1000);
+        state.endGameTimeout = setTimeout(() => {
+          if (!isSessionValid(sessionId)) return;
+          endGame('WIN', `Bạn đã hạ gục đối thủ sau ${state.round} từ!`);
+        }, 1000);
       }
     }
   }, botDelay);
 }
 
-export function resolveRound(winner, time) {
-  if (state.roundResolved) return;
+export function resolveRound(winner, time, sessionId = state.matchSessionId) {
+  if (!isSessionValid(sessionId) || state.roundResolved) return;
   state.roundResolved = true;
   clearActiveTimers();
 
@@ -172,17 +203,30 @@ export function resolveRound(winner, time) {
   updateStatsUI();
 
   if (state.bot.hp <= 0 && state.player.hp <= 0) {
-    return setTimeout(() => endGame('DRAW', `Hai bên cùng cạn kiệt HP sau ${state.round} hiệp!`), 1200);
+    state.endGameTimeout = setTimeout(() => {
+      if (!isSessionValid(sessionId)) return;
+      endGame('DRAW', `Hai bên cùng cạn kiệt HP sau ${state.round} hiệp!`);
+    }, 1200);
+    return;
   }
   if (state.bot.hp <= 0) {
-    return setTimeout(() => endGame('WIN', `Bạn đã hạ gục đối thủ sau ${state.round} từ!`), 1200);
+    state.endGameTimeout = setTimeout(() => {
+      if (!isSessionValid(sessionId)) return;
+      endGame('WIN', `Bạn đã hạ gục đối thủ sau ${state.round} từ!`);
+    }, 1200);
+    return;
   }
   if (state.player.hp <= 0) {
-    return setTimeout(() => endGame('LOSE', `Bạn đã bị hạ gục ở từ thứ ${state.round}!`), 1200);
+    state.endGameTimeout = setTimeout(() => {
+      if (!isSessionValid(sessionId)) return;
+      endGame('LOSE', `Bạn đã bị hạ gục ở từ thứ ${state.round}!`);
+    }, 1200);
+    return;
   }
 
   if (state.computedMaxRounds > 0 && state.round >= state.computedMaxRounds) {
-    return setTimeout(() => {
+    state.endGameTimeout = setTimeout(() => {
+      if (!isSessionValid(sessionId)) return;
       if (state.player.hp > state.bot.hp) {
         endGame('WIN', `Hoàn thành ${state.computedMaxRounds} từ! Bạn thắng nhờ hơn máu (${state.player.hp} HP vs ${state.bot.hp} HP).`);
       } else if (state.player.hp < state.bot.hp) {
@@ -191,13 +235,19 @@ export function resolveRound(winner, time) {
         endGame('DRAW', `Hoàn thành ${state.computedMaxRounds} từ! Hai bên hòa nhau với ${state.player.hp} HP.`);
       }
     }, 1200);
+    return;
   }
 
   state.round += 1;
-  setTimeout(startRound, 1800);
+  state.nextRoundTimeout = setTimeout(() => {
+    if (!isSessionValid(sessionId)) return;
+    startRound(sessionId);
+  }, 1800);
 }
 
 export function endGame(outcome, reasonText) {
+  state.matchActive = false;
+  bumpMatchSession();
   clearActiveTimers();
   showOnlyScreen('gameover-screen');
 
@@ -239,8 +289,9 @@ export function initCombatEvents() {
 
   document.querySelectorAll('.option-btn').forEach(btn => {
     btn.addEventListener('click', () => {
-      if (state.roundResolved || !state.currentQuestion) return;
+      if (!state.matchActive || state.roundResolved || !state.currentQuestion) return;
 
+      const sessionId = state.matchSessionId;
       const idx = parseInt(btn.dataset.index, 10);
       const timeTaken = (Date.now() - state.roundStartTime) / 1000;
 
@@ -271,7 +322,7 @@ export function initCombatEvents() {
 
       if (idx === state.currentQuestion.correctIndex) {
         btn.classList.add('correct');
-        resolveRound('PLAYER', timeTaken);
+        resolveRound('PLAYER', timeTaken, sessionId);
       } else {
         btn.classList.add('wrong');
         btn.disabled = true;

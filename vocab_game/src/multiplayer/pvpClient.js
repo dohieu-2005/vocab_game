@@ -1,12 +1,21 @@
 import {
   state,
   clearActiveTimers,
+  bumpMatchSession,
   showOnlyScreen,
   calculateBalancedHp
 } from '../core/gameState.js';
 import { getVocabList } from '../vocabulary/vocabManager.js';
-import { speak, updateStatsUI, showPopup, renderQuestionBoard } from '../ui/uiController.js';
+import { updateStatsUI, showPopup, renderQuestionBoard, speak } from '../ui/uiController.js';
 import { endGame } from '../combat/combatEngine.js';
+
+function triggerPvpWordSpeech(wordItem) {
+  if (!wordItem) return;
+  const textToSpeak = wordItem.reading && /[\u4e00-\u9faf]/.test(wordItem.word)
+    ? wordItem.reading
+    : wordItem.word;
+  speak(textToSpeak, wordItem.lang);
+}
 
 export function sendPvpMessage(payload) {
   if (state.pvp.socket && state.pvp.socket.readyState === WebSocket.OPEN) {
@@ -61,6 +70,7 @@ function connectPvpSocket(onOpenCallback) {
     if (
       !state.pvp.intentionalLeave &&
       state.gameMode === 'PVP' &&
+      state.matchActive &&
       !document.getElementById('combat-screen').classList.contains('hidden')
     ) {
       clearActiveTimers();
@@ -75,16 +85,24 @@ function connectPvpSocket(onOpenCallback) {
   });
 }
 
-function renderPvpQuestion(qData, roundNum) {
+function renderPvpQuestion(qData, roundNum, sessionId = state.matchSessionId) {
+  if (!state.matchActive || state.matchSessionId !== sessionId) return;
+
   state.roundResolved = false;
   state.currentQuestion = qData;
 
   renderQuestionBoard(qData, roundNum);
-  speak(qData.target.reading || qData.target.word, qData.target.lang);
+  triggerPvpWordSpeech(qData?.target);
 
   state.roundStartTime = Date.now();
-  clearInterval(state.timerInterval);
+  if (state.timerInterval !== null) clearInterval(state.timerInterval);
+
   state.timerInterval = setInterval(() => {
+    if (!state.matchActive || state.matchSessionId !== sessionId) {
+      clearActiveTimers();
+      return;
+    }
+
     const elapsed = (Date.now() - state.roundStartTime) / 1000;
     const left = Math.max(0, state.roundDuration - elapsed);
     document.getElementById('timer-text').textContent = `${left.toFixed(1)}s`;
@@ -101,6 +119,8 @@ function renderPvpQuestion(qData, roundNum) {
 }
 
 function applyPvpRoundResult(msg) {
+  if (!state.matchActive) return;
+
   state.roundResolved = true;
   clearActiveTimers();
 
@@ -171,7 +191,7 @@ function handlePvpServerMessage(msg) {
 
     case 'OPPONENT_JOINED': {
       state.pvp.opponentName = msg.opponentName || 'Đối thủ';
-      setPvpStatus(`Đối thủ "${state.pvp.opponentName}" đã vào phòng ${state.pvp.roomCode}! Sẵn sàng bắt đầu.`);
+      setPvpStatus(`Đối thủ "${state.pvp.opponentName}" đã vào phòng ${msg.roomCode}! Sẵn sàng bắt đầu.`);
       if (state.pvp.role === 'HOST') {
         document.getElementById('pvp-start-match-btn').classList.remove('hidden');
       }
@@ -180,7 +200,11 @@ function handlePvpServerMessage(msg) {
 
     case 'MATCH_START': {
       const selected = getVocabList().filter(w => w.selected);
+      const sessionId = bumpMatchSession();
+      clearActiveTimers();
+
       state.gameMode = 'PVP';
+      state.matchActive = true;
       state.activeStudyList = Array.isArray(msg.vocabList) && msg.vocabList.length >= 4
         ? msg.vocabList
         : selected;
@@ -198,17 +222,21 @@ function handlePvpServerMessage(msg) {
       document.getElementById('bot-name').textContent = state.pvp.opponentName;
 
       showOnlyScreen('combat-screen');
+      state.matchActive = true;
+      state.matchSessionId = sessionId;
+
       updateStatsUI();
 
       if (msg.question) {
-        renderPvpQuestion(msg.question, msg.round);
+        renderPvpQuestion(msg.question, msg.round, sessionId);
       }
       break;
     }
 
     case 'ROUND_QUESTION': {
+      if (!state.matchActive) return;
       state.round = msg.round;
-      renderPvpQuestion(msg.question, msg.round);
+      renderPvpQuestion(msg.question, msg.round, state.matchSessionId);
       break;
     }
 
@@ -230,7 +258,7 @@ function handlePvpServerMessage(msg) {
 
     case 'OPPONENT_DISCONNECTED': {
       clearActiveTimers();
-      if (state.gameMode === 'PVP' && !document.getElementById('combat-screen').classList.contains('hidden')) {
+      if (state.gameMode === 'PVP' && state.matchActive && !document.getElementById('combat-screen').classList.contains('hidden')) {
         endGame('WIN', `Đối thủ "${state.pvp.opponentName}" đã rớt mạng / rời phòng. Bạn giành chiến thắng!`);
       } else {
         setPvpStatus(`Đối thủ "${state.pvp.opponentName}" đã rời phòng hoặc rớt mạng.`, true);
