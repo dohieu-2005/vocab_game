@@ -5,3 +5,31 @@ git commit -m "Cap nhat giao dien va hinh anh"
 
 2:
 git push
+
+3:
+promt :
+Hãy tạo một bộ bài tập trắc nghiệm ngữ pháp tiếng Nhật trình độ sơ cấp (JPD113) BÀI SỐ 1 gồm [SỐ LƯỢNG, VD: 50] câu hỏi tạo thành file word ,lưu ý chỉ phần từ vựng và ngữ pháp của bài 1 
+
+BẮT BUỘC tuân thủ nghiêm ngặt cấu trúc dưới đây cho TỪNG CÂU HỎI (không gộp nhiều nhãn vào cùng 1 dòng, không dùng bảng, không dùng bullet list tự động):
+
+Câu <số>: <Nội dung câu hỏi rõ ràng, có chỗ trống [ ___ ] nếu là bài điền từ/trợ từ>
+Cấp độ: <1 | 2 | 3 | 4>
+Chủ đề: <Tên chủ đề ngắn gọn>
+Đoạn văn: <Chỉ ghi dòng này nếu là câu hỏi đọc hiểu/hội thoại; nếu không có thì bỏ hẳn dòng này>
+Đọc JP: <Câu tiếng Nhật hoàn chỉnh để đọc phát âm, ví dụ câu đã điền đáp án đúng hoặc câu hội thoại chuẩn>
+A. <Lựa chọn A>
+B. <Lựa chọn B>
+C. <Lựa chọn C>
+D. <Lựa chọn D>
+Đáp án: <Chỉ ghi 1 chữ cái A, B, C hoặc D>
+Giải thích: <Giải thích ngắn gọn, dễ hiểu bằng tiếng Việt vì sao đáp án đó đúng>
+
+Quy tắc bổ sung:
+- Phân bổ đều các cấp độ từ 1 đến 4 (1: dễ/cơ bản, 2: trung bình, 3: khá, 4: hội thoại/đọc hiểu/vận dụng).
+- Giữa các câu hỏi cách nhau đúng 1 dòng trống.
+- Không thêm lời mở đầu hay lời kết ngoài các khối câu hỏi theo đúng mẫu trên để tôi dễ copy thẳng vào Word.
+
+Nội dung bài học cần tạo câu hỏi:
+[DÁN TỪ VỰNG / MẪU CÂU / TÊN BÀI HỌC CỦA BẠN VÀO ĐÂY]
+
+

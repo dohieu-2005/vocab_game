@@ -1,342 +1,511 @@
 import {
   state,
-  BOT_LEVELS,
-  clearActiveTimers,
-  bumpMatchSession,
   showOnlyScreen,
-  calculateBalancedHp
+  getBotConfig,
+  calculateBalancedHp,
+  bumpMatchSession,
+  clearActiveTimers
 } from '../core/gameState.js';
-import { getVocabList, getNextVocabWord, buildQuestionFromPool } from '../vocabulary/vocabManager.js';
-import { updateStatsUI, showPopup, renderQuestionBoard, speak } from '../ui/uiController.js';
-import { sendPvpMessage } from '../multiplayer/pvpClient.js';
+import { playSfx, syncMusicPlayback, exitMatchToHome } from '../ui/uiController.js';
 
-function setTextSafe(id, value) {
-  const el = document.getElementById(id);
-  if (el) {
-    el.textContent = value;
-  }
-}
+let roundDurationMs = 10000;
+let lastTargetWord = '';
 
-function triggerWordSpeech(wordItem) {
-  if (!wordItem) return;
-  const textToSpeak = wordItem.reading && /[\u4e00-\u9faf]/.test(wordItem.word)
-    ? wordItem.reading
-    : wordItem.word;
-  speak(textToSpeak, wordItem.lang);
-}
-
-function addWrongWordUnique(wordItem) {
-  if (!wordItem) return;
-  const exists = state.wrongWords.some(w =>
-    (w.id !== undefined && wordItem.id !== undefined && w.id === wordItem.id) ||
-    (w.word === wordItem.word && w.meaning === wordItem.meaning)
-  );
-  if (!exists) {
-    state.wrongWords.push(wordItem);
-  }
-}
-
-function isSessionValid(sessionId) {
-  return state.matchActive && state.matchSessionId === sessionId;
-}
-
-export function calcDamage(time, combo, mana) {
-  const critThreshold = state.roundDuration * 0.25;
-  const slowThreshold = state.roundDuration * 0.6;
-  const speedMult = time <= critThreshold ? 1.5 : time > slowThreshold ? 0.8 : 1.0;
-  const comboMult = 1 + Math.min(combo, 10) * 0.1;
-  const isUlt = mana >= 100;
-  const skillMult = isUlt ? 1.8 : 1.0;
-
+function getCombatEls() {
   return {
-    dmg: Math.round(100 * speedMult * comboMult * skillMult),
-    isCrit: time <= critThreshold,
-    isUlt
+    roundBadge: document.getElementById('round-badge'),
+    timerText: document.getElementById('timer-text'),
+    timerBar: document.getElementById('timer-bar'),
+    playerDisplayName: document.getElementById('player-display-name'),
+    botName: document.getElementById('bot-name'),
+    playerHpText: document.getElementById('player-hp-text'),
+    playerHpBar: document.getElementById('player-hp-bar'),
+    playerManaText: document.getElementById('player-mana-text'),
+    playerManaBar: document.getElementById('player-mana-bar'),
+    playerCombo: document.getElementById('player-combo'),
+    botHpText: document.getElementById('bot-hp-text'),
+    botHpBar: document.getElementById('bot-hp-bar'),
+    botManaText: document.getElementById('bot-mana-text'),
+    botManaBar: document.getElementById('bot-mana-bar'),
+    botCombo: document.getElementById('bot-combo'),
+    wordReading: document.getElementById('word-reading'),
+    wordMain: document.getElementById('word-main'),
+    optionsGrid: document.getElementById('options-grid'),
+    battleLog: document.getElementById('battle-log'),
+    playerDmgPopup: document.getElementById('player-dmg-popup'),
+    botDmgPopup: document.getElementById('bot-dmg-popup')
   };
 }
 
-export function startPveMatch() {
-  state.activeStudyList = getVocabList().filter(w => w.selected);
-  if (state.activeStudyList.length < 4) return;
-
-  const sessionId = bumpMatchSession();
-  clearActiveTimers();
-
-  state.gameMode = 'PVE';
-  state.matchActive = true;
-  state.questionQueue = [...state.activeStudyList].sort(() => Math.random() - 0.5);
-  state.computedMaxHp = state.hpMode === 'AUTO'
-    ? calculateBalancedHp(state.activeStudyList.length)
-    : parseInt(state.hpMode, 10);
-  state.computedMaxRounds = state.roundMode === 'AUTO'
-    ? state.activeStudyList.length
-    : parseInt(state.roundMode, 10);
-
-  state.player = { hp: state.computedMaxHp, maxHp: state.computedMaxHp, mana: 0, combo: 0 };
-  state.bot = { hp: state.computedMaxHp, maxHp: state.computedMaxHp, mana: 0, combo: 0 };
-  state.wrongWords = [];
-  state.round = 1;
-
-  setTextSafe('player-display-name', 'Bạn (Player)');
-  setTextSafe('bot-name', BOT_LEVELS[state.currentDifficulty]?.name || 'Bot Thành Thạo');
-  setTextSafe('battle-log', 'Trận đấu bắt đầu!');
-
-  showOnlyScreen('combat-screen');
-  state.matchActive = true;
-  state.matchSessionId = sessionId;
-
-  updateStatsUI();
-  startRound(sessionId);
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
 
-export function startRound(sessionId = state.matchSessionId) {
-  if (!isSessionValid(sessionId)) return;
-  if (!Array.isArray(state.activeStudyList) || state.activeStudyList.length === 0) return;
+function detectSpeechLang(text) {
+  const s = String(text || '');
+  if (/[\u3040-\u30ff\u4e00-\u9faf]/.test(s)) return 'ja-JP';
+  return 'en-US';
+}
 
+export function speakVocab(text) {
+  if (!text || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+  if (state.audio.voiceMuted || Number(state.audio.voiceVolume) <= 0) return;
+
+  try {
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(String(text));
+    utterance.lang = detectSpeechLang(text);
+    utterance.volume = Math.max(0, Math.min(1, Number(state.audio.voiceVolume) || 1));
+    utterance.rate = utterance.lang === 'ja-JP' ? 0.92 : 0.98;
+    window.speechSynthesis.speak(utterance);
+  } catch {}
+}
+
+function showDamagePopup(target, text, type = 'hit') {
+  const els = getCombatEls();
+  const popup = target === 'player' ? els.playerDmgPopup : els.botDmgPopup;
+  if (!popup) return;
+
+  popup.textContent = text;
+  popup.className = 'dmg-popup';
+  if (type === 'crit') popup.classList.add('dmg-crit');
+  else if (type === 'heal') popup.classList.add('dmg-heal');
+  else if (type === 'miss') popup.classList.add('dmg-miss');
+
+  popup.classList.remove('hidden');
+  void popup.offsetWidth;
+  popup.classList.add('show');
+
+  clearTimeout(popup._hideTimer);
+  popup._hideTimer = setTimeout(() => {
+    popup.classList.remove('show');
+    popup.classList.add('hidden');
+  }, 850);
+}
+
+function updateCombatBars() {
+  const els = getCombatEls();
+  const pHpPct = Math.max(0, Math.min(100, (state.player.hp / Math.max(1, state.player.maxHp)) * 100));
+  const bHpPct = Math.max(0, Math.min(100, (state.bot.hp / Math.max(1, state.bot.maxHp)) * 100));
+  const pManaPct = Math.max(0, Math.min(100, state.player.mana));
+  const bManaPct = Math.max(0, Math.min(100, state.bot.mana));
+
+  if (els.playerHpText) {
+    els.playerHpText.textContent = `${Math.max(0, Math.ceil(state.player.hp))}/${state.player.maxHp}`;
+  }
+  if (els.playerHpBar) els.playerHpBar.style.width = `${pHpPct}%`;
+  if (els.playerManaText) els.playerManaText.textContent = `${Math.floor(pManaPct)}%`;
+  if (els.playerManaBar) els.playerManaBar.style.width = `${pManaPct}%`;
+
+  if (els.botHpText) {
+    els.botHpText.textContent = `${Math.max(0, Math.ceil(state.bot.hp))}/${state.bot.maxHp}`;
+  }
+  if (els.botHpBar) els.botHpBar.style.width = `${bHpPct}%`;
+  if (els.botManaText) els.botManaText.textContent = `${Math.floor(bManaPct)}%`;
+  if (els.botManaBar) els.botManaBar.style.width = `${bManaPct}%`;
+
+  if (els.playerCombo) {
+    if (state.player.combo >= 2) {
+      els.playerCombo.textContent = `${state.player.combo} COMBO`;
+      els.playerCombo.classList.remove('hidden');
+    } else {
+      els.playerCombo.classList.add('hidden');
+    }
+  }
+
+  if (els.botCombo) {
+    if (state.bot.combo >= 2) {
+      els.botCombo.textContent = `${state.bot.combo} COMBO`;
+      els.botCombo.classList.remove('hidden');
+    } else {
+      els.botCombo.classList.add('hidden');
+    }
+  }
+}
+
+function shuffleArray(arr) {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+function buildQuestionFromPool(pool) {
+  const candidates = pool.length > 1 ? pool.filter((item) => item.word !== lastTargetWord) : pool;
+  const sourcePool = candidates.length > 0 ? candidates : pool;
+  const target = sourcePool[Math.floor(Math.random() * sourcePool.length)];
+  lastTargetWord = target.word;
+
+  const distractors = shuffleArray(pool.filter((item) => item !== target)).slice(0, 3);
+  const optionItems = shuffleArray([target, ...distractors]);
+  const correctIndex = optionItems.findIndex((item) => item === target);
+
+  return {
+    target,
+    options: optionItems.map((item) => item.meaning),
+    correctIndex
+  };
+}
+
+function applyDamage(attacker, rawDamage, isUlt = false) {
+  const dmg = Math.max(10, Math.round(rawDamage));
+  if (attacker === 'player') {
+    state.bot.hp = Math.max(0, state.bot.hp - dmg);
+    showDamagePopup('bot', isUlt ? `ULT -${dmg}!` : `-${dmg}`, isUlt ? 'crit' : 'hit');
+  } else {
+    state.player.hp = Math.max(0, state.player.hp - dmg);
+    showDamagePopup('player', isUlt ? `ULT -${dmg}!` : `-${dmg}`, isUlt ? 'crit' : 'hit');
+  }
+  updateCombatBars();
+}
+
+function checkBattleEnd() {
+  if (state.player.hp <= 0 || state.bot.hp <= 0) {
+    finishCombat(state.bot.hp <= 0 && state.player.hp > 0 ? 'WIN' : 'LOSE');
+    return true;
+  }
+  if (state.computedMaxRounds > 0 && state.round > state.computedMaxRounds) {
+    if (state.player.hp > state.bot.hp) finishCombat('WIN');
+    else if (state.bot.hp > state.player.hp) finishCombat('LOSE');
+    else finishCombat('DRAW');
+    return true;
+  }
+  return false;
+}
+
+function scheduleNextRound(sessionId, delayMs = 1350) {
+  if (state.nextRoundTimeout !== null) {
+    clearTimeout(state.nextRoundTimeout);
+    state.nextRoundTimeout = null;
+  }
+  state.nextRoundTimeout = setTimeout(() => {
+    if (!state.matchActive || sessionId !== state.matchSessionId) return;
+    if (checkBattleEnd()) return;
+    state.round += 1;
+    startRound(sessionId);
+  }, delayMs);
+}
+
+function triggerBotAttackIfReady() {
+  const botCfg = getBotConfig();
+  if (state.bot.mana >= 100 && !checkBattleEnd()) {
+    state.bot.mana = 0;
+    const ultDmg = Math.round(botCfg.baseDamage * 1.85);
+    applyDamage('bot', ultDmg, true);
+    playSfx('ult');
+    const els = getCombatEls();
+    if (els.battleLog) {
+      els.battleLog.textContent = `${botCfg.name} tung Tuyệt Kỹ gây ${ultDmg} sát thương!`;
+    }
+  }
+}
+
+function recordWrongWord(wordObj) {
+  if (!wordObj) return;
+  const alreadyLogged = state.wrongWords.some((w) => w.word === wordObj.word && w.meaning === wordObj.meaning);
+  if (!alreadyLogged) {
+    state.wrongWords.push(wordObj);
+  }
+}
+
+function handlePlayerOptionClick(idx) {
+  const sessionId = state.matchSessionId;
+  if (!state.matchActive || state.roundResolved || !state.currentQuestion) return;
+  state.roundResolved = true;
+  clearActiveTimers();
+
+  const els = getCombatEls();
+  const btns = els.optionsGrid ? Array.from(els.optionsGrid.querySelectorAll('.option-btn')) : [];
+  btns.forEach((btn) => {
+    btn.disabled = true;
+  });
+
+  const isCorrect = idx === state.currentQuestion.correctIndex;
+  if (btns[state.currentQuestion.correctIndex]) {
+    btns[state.currentQuestion.correctIndex].classList.add('correct');
+  }
+
+  if (isCorrect) {
+    playSfx('correct');
+    state.player.combo += 1;
+    state.bot.combo = 0;
+    const elapsed = performance.now() - state.roundStartTime;
+    const speedBonus = Math.max(0.8, 1.35 - (elapsed / Math.max(1, roundDurationMs)) * 0.45);
+    const comboMult = 1 + Math.min(0.6, (state.player.combo - 1) * 0.1);
+    const dmg = Math.round(95 * speedBonus * comboMult);
+
+    state.player.mana = Math.min(100, state.player.mana + 35);
+    applyDamage('player', dmg, false);
+
+    let ultText = '';
+    if (state.player.mana >= 100) {
+      state.player.mana = 0;
+      const ultDmg = Math.round(dmg * 1.65);
+      applyDamage('player', ultDmg, true);
+      playSfx('ult');
+      ultText = ` + TUYỆT KỸ ${ultDmg} sát thương!`;
+    }
+
+    if (els.battleLog) {
+      els.battleLog.textContent = `Chính xác! Bạn gây ${dmg} sát thương${ultText}`;
+    }
+  } else {
+    playSfx('wrong');
+    if (btns[idx]) btns[idx].classList.add('wrong');
+    state.player.combo = 0;
+    state.bot.combo += 1;
+    recordWrongWord(state.currentQuestion.target);
+
+    const botCfg = getBotConfig();
+    state.bot.mana = Math.min(100, state.bot.mana + 30);
+    applyDamage('bot', botCfg.baseDamage, false);
+    triggerBotAttackIfReady();
+
+    if (els.battleLog) {
+      els.battleLog.textContent = `Sai rồi! "${state.currentQuestion.target.word}" = "${state.currentQuestion.target.meaning}". ${botCfg.name} phản công!`;
+    }
+  }
+
+  updateCombatBars();
+  if (!checkBattleEnd()) {
+    scheduleNextRound(sessionId, 1400);
+  }
+}
+
+function handleRoundTimeout(sessionId) {
+  if (!state.matchActive || sessionId !== state.matchSessionId) return;
+  if (state.roundResolved || !state.currentQuestion) return;
+  state.roundResolved = true;
+  clearActiveTimers();
+  playSfx('wrong');
+
+  const els = getCombatEls();
+  const btns = els.optionsGrid ? Array.from(els.optionsGrid.querySelectorAll('.option-btn')) : [];
+  btns.forEach((btn) => {
+    btn.disabled = true;
+  });
+  if (btns[state.currentQuestion.correctIndex]) {
+    btns[state.currentQuestion.correctIndex].classList.add('correct');
+  }
+
+  state.player.combo = 0;
+  state.bot.combo += 1;
+  recordWrongWord(state.currentQuestion.target);
+
+  const botCfg = getBotConfig();
+  state.bot.mana = Math.min(100, state.bot.mana + 30);
+  applyDamage('bot', botCfg.baseDamage, false);
+  triggerBotAttackIfReady();
+
+  if (els.battleLog) {
+    els.battleLog.textContent = `Hết giờ! Đáp án đúng là "${state.currentQuestion.target.meaning}".`;
+  }
+
+  updateCombatBars();
+  if (!checkBattleEnd()) {
+    scheduleNextRound(sessionId, 1400);
+  }
+}
+
+function startRound(sessionId = state.matchSessionId) {
+  if (!state.matchActive || sessionId !== state.matchSessionId) return;
+  clearActiveTimers();
   state.roundResolved = false;
-  const target = getNextVocabWord();
-  state.currentQuestion = buildQuestionFromPool(target, state.activeStudyList);
 
-  renderQuestionBoard(state.currentQuestion, state.round);
-  triggerWordSpeech(state.currentQuestion?.target);
+  const els = getCombatEls();
+  const pool =
+    Array.isArray(state.activeStudyList) && state.activeStudyList.length >= 4
+      ? state.activeStudyList
+      : state.selectedVocab.length >= 4
+      ? state.selectedVocab
+      : state.vocabList;
 
-  state.roundStartTime = Date.now();
-  if (state.timerInterval !== null) clearInterval(state.timerInterval);
+  state.currentQuestion = buildQuestionFromPool(pool);
+
+  if (els.roundBadge) {
+    els.roundBadge.textContent =
+      state.computedMaxRounds > 0
+        ? `HIỆP ${state.round}/${state.computedMaxRounds}`
+        : `HIỆP ${state.round}`;
+  }
+  if (els.wordMain) els.wordMain.textContent = state.currentQuestion.target.word;
+  if (els.wordReading) els.wordReading.textContent = state.currentQuestion.target.reading || '';
+
+  speakVocab(state.currentQuestion.target.reading || state.currentQuestion.target.word);
+
+  const labels = ['A', 'B', 'C', 'D'];
+  if (els.optionsGrid) {
+    const btns = Array.from(els.optionsGrid.querySelectorAll('.option-btn'));
+    btns.forEach((btn, idx) => {
+      btn.disabled = false;
+      btn.className = 'option-btn';
+      btn.textContent = `${labels[idx]}. ${state.currentQuestion.options[idx] ?? ''}`;
+    });
+  }
+
+  roundDurationMs = Math.max(3, Number(state.roundDuration) || 10) * 1000;
+  state.roundStartTime = performance.now();
+
+  if (els.timerText) els.timerText.textContent = `${(roundDurationMs / 1000).toFixed(1)}s`;
+  if (els.timerBar) els.timerBar.style.width = '100%';
 
   state.timerInterval = setInterval(() => {
-    if (!isSessionValid(sessionId)) {
+    if (!state.matchActive || sessionId !== state.matchSessionId) {
       clearActiveTimers();
       return;
     }
+    const elapsed = performance.now() - state.roundStartTime;
+    const remainingMs = Math.max(0, roundDurationMs - elapsed);
+    const pct = (remainingMs / roundDurationMs) * 100;
 
-    const elapsed = (Date.now() - state.roundStartTime) / 1000;
-    const left = Math.max(0, state.roundDuration - elapsed);
+    if (els.timerText) els.timerText.textContent = `${(remainingMs / 1000).toFixed(1)}s`;
+    if (els.timerBar) els.timerBar.style.width = `${pct}%`;
 
-    setTextSafe('timer-text', `${left.toFixed(1)}s`);
-    const timerBar = document.getElementById('timer-bar');
-    if (timerBar) {
-      timerBar.style.width = `${(left / state.roundDuration) * 100}%`;
+    if (remainingMs <= 0) {
+      handleRoundTimeout(sessionId);
     }
+  }, 60);
 
-    if (left <= 0) {
-      resolveRound('TIMEOUT', state.roundDuration, sessionId);
-    }
-  }, 100);
-
-  const cfg = BOT_LEVELS[state.currentDifficulty] || BOT_LEVELS.MEDIUM;
-  const minTime = state.roundDuration * cfg.minRatio;
-  const maxTime = state.roundDuration * cfg.maxRatio;
-  const botDelay = (Math.random() * (maxTime - minTime) + minTime) * 1000;
-
-  if (state.botTimeout !== null) clearTimeout(state.botTimeout);
-
+  const botCfg = getBotConfig();
+  const botDelay = Math.min(roundDurationMs - 800, Math.max(1200, botCfg.reactionMs));
   state.botTimeout = setTimeout(() => {
-    if (!isSessionValid(sessionId) || state.roundResolved || state.gameMode !== 'PVE') return;
-
-    if (Math.random() < cfg.acc) {
-      resolveRound('BOT', botDelay / 1000, sessionId);
-    } else {
-      state.bot.hp = Math.max(0, state.bot.hp - 50);
-      state.bot.combo = 0;
-      showPopup('bot-dmg-popup', '-50 (Bot sai!)');
-      updateStatsUI();
-      setTextSafe('battle-log', `${cfg.name} chọn sai và tự mất 50 HP!`);
-
-      if (state.bot.hp <= 0) {
-        clearActiveTimers();
-        state.endGameTimeout = setTimeout(() => {
-          if (!isSessionValid(sessionId)) return;
-          endGame('WIN', `Bạn đã hạ gục đối thủ sau ${state.round} từ!`);
-        }, 1000);
+    if (!state.matchActive || sessionId !== state.matchSessionId) return;
+    if (state.roundResolved || !state.currentQuestion) return;
+    if (Math.random() < botCfg.accuracy) {
+      state.bot.combo += 1;
+      state.bot.mana = Math.min(100, state.bot.mana + 25);
+      applyDamage('bot', Math.round(botCfg.baseDamage * 0.75), false);
+      triggerBotAttackIfReady();
+      if (els.battleLog && !state.roundResolved) {
+        els.battleLog.textContent = `${botCfg.name} trả lời nhanh và gây sát thương!`;
       }
     }
   }, botDelay);
 }
 
-export function resolveRound(winner, time, sessionId = state.matchSessionId) {
-  if (!isSessionValid(sessionId) || state.roundResolved) return;
-  state.roundResolved = true;
-  clearActiveTimers();
+export function startCombatMatch() {
+  const pool =
+    state.selectedVocab.length >= 4
+      ? state.selectedVocab
+      : state.vocabList.length >= 4
+      ? state.vocabList
+      : [];
+  if (pool.length < 4) return;
 
-  document.querySelectorAll('.option-btn').forEach((btn, idx) => {
-    btn.disabled = true;
-    if (state.currentQuestion && idx === state.currentQuestion.correctIndex) {
-      btn.classList.add('correct');
-    }
-  });
+  state.activeStudyList = [...pool];
+  const botCfg = getBotConfig();
+  const baseHp =
+    state.hpMode === 'AUTO'
+      ? calculateBalancedHp(pool.length)
+      : Number(state.hpMode) || 1000;
 
-  if (winner === 'PLAYER') {
-    const { dmg, isCrit, isUlt } = calcDamage(time, state.player.combo, state.player.mana);
-    state.bot.hp = Math.max(0, state.bot.hp - dmg);
-    state.player.hp = Math.min(state.player.maxHp, state.player.hp + (isUlt ? 100 : 0));
-    state.player.mana = isUlt ? 0 : Math.min(100, state.player.mana + 25);
-    state.player.combo += 1;
-    state.bot.mana = Math.min(100, state.bot.mana + 15);
+  state.computedMaxHp = baseHp;
+  state.player = { hp: baseHp, maxHp: baseHp, mana: 0, combo: 0 };
+  state.bot = { hp: baseHp, maxHp: baseHp, mana: 0, combo: 0 };
+  state.round = 1;
+  state.computedMaxRounds =
+    state.roundMode === 'AUTO' ? pool.length : Math.max(0, Number(state.roundMode) || 0);
+  state.wrongWords = [];
+  state.matchActive = true;
+  lastTargetWord = '';
 
-    showPopup('bot-dmg-popup', `-${dmg}${isCrit ? ' CRIT!' : ''}${isUlt ? ' BÃO TUYẾT!' : ''}`);
-    setTextSafe(
-      'battle-log',
-      `Bạn đúng sau ${time.toFixed(1)}s! Gây ${dmg} sát thương${isCrit ? ' (CHÍ MẠNG!)' : ''}${isUlt ? ' (TUYỆT CHIÊU BÃO TUYẾT!)' : ''}`
-    );
-  } else if (winner === 'BOT') {
-    const botCfg = BOT_LEVELS[state.currentDifficulty] || BOT_LEVELS.MEDIUM;
-    const { dmg, isCrit, isUlt } = calcDamage(time, state.bot.combo, state.bot.mana);
-    state.player.hp = Math.max(0, state.player.hp - dmg);
-    state.bot.hp = Math.min(state.bot.maxHp, state.bot.hp + (isUlt ? 100 : 0));
-    state.bot.mana = isUlt ? 0 : Math.min(100, state.bot.mana + 25);
-    state.bot.combo += 1;
-    state.player.combo = 0;
+  const sessionId = bumpMatchSession();
 
-    addWrongWordUnique(state.currentQuestion?.target);
-    showPopup('player-dmg-popup', `-${dmg}${isCrit ? ' CRIT!' : ''}${isUlt ? ' BÃO TUYẾT!' : ''}`);
-    setTextSafe(
-      'battle-log',
-      `${botCfg.name} nhanh hơn (${time.toFixed(1)}s)! Bạn mất ${dmg} HP.`
-    );
-  } else {
-    state.player.combo = 0;
-    state.bot.combo = 0;
-    const correctMeaning = state.currentQuestion?.target?.meaning || '';
-    setTextSafe('battle-log', `Hết giờ! Đáp án là: ${correctMeaning}`);
+  const els = getCombatEls();
+  if (els.playerDisplayName) els.playerDisplayName.textContent = state.playerName || 'Bạn (Player)';
+  if (els.botName) els.botName.textContent = botCfg.name;
+  if (els.battleLog) {
+    els.battleLog.textContent = 'Trận đấu bắt đầu! Chọn nghĩa đúng nhanh nhất để tấn công!';
   }
 
-  updateStatsUI();
-
-  if (state.bot.hp <= 0 && state.player.hp <= 0) {
-    state.endGameTimeout = setTimeout(() => {
-      if (!isSessionValid(sessionId)) return;
-      endGame('DRAW', `Hai bên cùng cạn kiệt HP sau ${state.round} hiệp!`);
-    }, 1200);
-    return;
-  }
-  if (state.bot.hp <= 0) {
-    state.endGameTimeout = setTimeout(() => {
-      if (!isSessionValid(sessionId)) return;
-      endGame('WIN', `Bạn đã hạ gục đối thủ sau ${state.round} từ!`);
-    }, 1200);
-    return;
-  }
-  if (state.player.hp <= 0) {
-    state.endGameTimeout = setTimeout(() => {
-      if (!isSessionValid(sessionId)) return;
-      endGame('LOSE', `Bạn đã bị hạ gục ở từ thứ ${state.round}!`);
-    }, 1200);
-    return;
-  }
-
-  if (state.computedMaxRounds > 0 && state.round >= state.computedMaxRounds) {
-    state.endGameTimeout = setTimeout(() => {
-      if (!isSessionValid(sessionId)) return;
-      if (state.player.hp > state.bot.hp) {
-        endGame('WIN', `Hoàn thành ${state.computedMaxRounds} từ! Bạn thắng nhờ hơn máu (${state.player.hp} HP vs ${state.bot.hp} HP).`);
-      } else if (state.player.hp < state.bot.hp) {
-        endGame('LOSE', `Hoàn thành ${state.computedMaxRounds} từ! Bạn thua vì ít máu hơn (${state.player.hp} HP vs ${state.bot.hp} HP).`);
-      } else {
-        endGame('DRAW', `Hoàn thành ${state.computedMaxRounds} từ! Hai bên hòa nhau với ${state.player.hp} HP.`);
-      }
-    }, 1200);
-    return;
-  }
-
-  state.round += 1;
-  state.nextRoundTimeout = setTimeout(() => {
-    if (!isSessionValid(sessionId)) return;
-    startRound(sessionId);
-  }, 1800);
+  updateCombatBars();
+  showOnlyScreen('combat-screen');
+  state.matchActive = true;
+  syncMusicPlayback();
+  startRound(sessionId);
 }
 
-export function endGame(outcome, reasonText) {
+export function startPveMatch() {
+  return startCombatMatch();
+}
+
+export function finishCombat(outcome, customReason = '') {
   state.matchActive = false;
   bumpMatchSession();
   clearActiveTimers();
-  showOnlyScreen('gameover-screen');
 
   const titleEl = document.getElementById('result-title');
-  if (titleEl) {
-    if (outcome === 'WIN') {
-      titleEl.textContent = '🏆 CHIẾN THẮNG!';
-      titleEl.style.color = '#34d399';
-    } else if (outcome === 'DRAW') {
-      titleEl.textContent = '🤝 HÒA NHAU!';
-      titleEl.style.color = '#fde047';
-    } else {
-      titleEl.textContent = '💀 THẤT BẠI!';
-      titleEl.style.color = '#f43f5e';
+  const descEl = document.getElementById('result-desc');
+  const wrongBox = document.getElementById('wrong-words-box');
+  const wrongList = document.getElementById('wrong-words-list');
+  const opponentLabel = state.gameMode === 'PVP' ? (state.pvp.opponentName || 'Đối thủ') : getBotConfig().name;
+
+  if (outcome === 'WIN') {
+    playSfx('win');
+    if (titleEl) titleEl.textContent = '🏆 CHIẾN THẮNG RỰC RỠ!';
+    if (descEl) {
+      descEl.textContent = customReason || `Bạn đã hạ gục ${opponentLabel} sau ${state.round} hiệp!`;
+    }
+  } else if (outcome === 'DRAW') {
+    if (titleEl) titleEl.textContent = '🤝 HOÀ NHAU KỊCH TÍNH!';
+    if (descEl) {
+      descEl.textContent = customReason || 'Hai bên cân sức sau toàn bộ số hiệp quy định.';
+    }
+  } else {
+    playSfx('lose');
+    if (titleEl) titleEl.textContent = '💥 BẠN ĐÃ GỤC NGÃ!';
+    if (descEl) {
+      descEl.textContent = customReason || `${opponentLabel} đã chiếm ưu thế. Hãy ôn lại các từ sai nhé!`;
     }
   }
 
-  setTextSafe('result-desc', reasonText);
-
-  const wrongBox = document.getElementById('wrong-words-box');
-  const wrongList = document.getElementById('wrong-words-list');
   if (wrongBox && wrongList) {
     wrongList.innerHTML = '';
     if (state.wrongWords.length > 0) {
       wrongBox.classList.remove('hidden');
-      state.wrongWords.forEach(w => {
+      state.wrongWords.forEach((item) => {
         const li = document.createElement('li');
-        li.textContent = `${w.word} ${w.reading ? `(${w.reading})` : ''} — ${w.meaning}`;
+        const readingPart = item.reading ? ` (${escapeHtml(item.reading)})` : '';
+        li.innerHTML = `<strong>${escapeHtml(item.word)}</strong>${readingPart} — <span>${escapeHtml(item.meaning)}</span>`;
         wrongList.appendChild(li);
       });
     } else {
       wrongBox.classList.add('hidden');
     }
   }
+
+  showOnlyScreen('gameover-screen');
+  syncMusicPlayback();
+}
+
+export function endGame(outcome, customReason = '') {
+  return finishCombat(outcome, customReason);
 }
 
 export function initCombatEvents() {
-  document.getElementById('start-btn')?.addEventListener('click', startPveMatch);
+  const els = getCombatEls();
 
-  document.querySelectorAll('.option-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      if (!state.matchActive || state.roundResolved || !state.currentQuestion) return;
-
-      const sessionId = state.matchSessionId;
-      const idx = parseInt(btn.dataset.index, 10);
-      const timeTaken = (Date.now() - state.roundStartTime) / 1000;
-
-      if (state.gameMode === 'PVP') {
-        if (idx === state.currentQuestion.correctIndex) {
-          btn.classList.add('correct');
-          document.querySelectorAll('.option-btn').forEach(b => (b.disabled = true));
-          sendPvpMessage({
-            type: 'SUBMIT_ANSWER',
-            roomCode: state.pvp.roomCode,
-            round: state.round,
-            optionIndex: idx,
-            timeTaken
-          });
-        } else {
-          btn.classList.add('wrong');
-          btn.disabled = true;
-          addWrongWordUnique(state.currentQuestion.target);
-          sendPvpMessage({
-            type: 'WRONG_ANSWER',
-            roomCode: state.pvp.roomCode,
-            round: state.round,
-            optionIndex: idx
-          });
-        }
-        return;
-      }
-
-      if (idx === state.currentQuestion.correctIndex) {
-        btn.classList.add('correct');
-        resolveRound('PLAYER', timeTaken, sessionId);
-      } else {
-        btn.classList.add('wrong');
-        btn.disabled = true;
-        state.player.hp = Math.max(0, state.player.hp - 50);
-        state.player.combo = 0;
-        addWrongWordUnique(state.currentQuestion.target);
-        showPopup('player-dmg-popup', '-50 (Sai!)');
-        updateStatsUI();
-        setTextSafe('battle-log', 'Sai đáp án! Bạn mất 50 HP và mất chuỗi Combo.');
-
-        if (state.player.hp <= 0) {
-          endGame('LOSE', 'Bạn đã cạn kiệt HP!');
-        }
-      }
-    });
+  document.getElementById('speak-btn')?.addEventListener('click', () => {
+    if (!state.currentQuestion?.target) return;
+    speakVocab(state.currentQuestion.target.reading || state.currentQuestion.target.word);
   });
+
+  if (els.optionsGrid) {
+    els.optionsGrid.querySelectorAll('.option-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.dataset.index);
+        handlePlayerOptionClick(idx);
+      });
+    });
+  }
+
+  document.getElementById('restart-btn')?.addEventListener('click', exitMatchToHome);
+  document.getElementById('home-btn')?.addEventListener('click', exitMatchToHome);
 }

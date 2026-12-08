@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Đấu Trường Khủng Long - Học Từ Vựng Anh / Nhật</title>
+  <title>Đấu Trường Khủng Long - Từ Vựng &amp; Ngữ Pháp</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
@@ -14,7 +14,7 @@
 </head>
 <body>
   <div class="game-container">
-    <!-- NÚT BÁNH RĂNG & POPOVER CÀI ĐẶT ÂM THANH (GÓC TRÊN PHẢI KHUNG) -->
+    <!-- NÚT BÁNH RĂNG & POPOVER CÀI ĐẶT ÂM THANH -->
     <div class="audio-gear-widget">
       <button
         type="button"
@@ -25,13 +25,13 @@
         aria-controls="audio-settings-popover"
         title="Cài đặt âm thanh"
       >
-        <img data-theme-img="icon-gear.png" src="./vocab_game/ảnh/noel/icon-gear.png" alt="" class="art-icon art-icon-gear" aria-hidden="true" />
+        <img data-theme-img="icon-gear.png" src="./vocab_game/ảnh/icon-gear.png" alt="⚙️" class="art-icon art-icon-gear" />
       </button>
 
       <div id="audio-settings-popover" class="audio-popover hidden" role="dialog" aria-label="Cài đặt âm thanh">
         <div class="audio-popover-header">
           <span class="label-with-art">
-            <img data-theme-img="icon-gear.png" src="./vocab_game/ảnh/noel/icon-gear.png" alt="" class="art-icon art-icon-sm" aria-hidden="true" />
+            <img data-theme-img="icon-gear.png" src="./vocab_game/ảnh/icon-gear.png" alt="" class="art-icon art-icon-sm" aria-hidden="true" />
             <span>Cài đặt âm thanh</span>
           </span>
           <button type="button" id="close-audio-popover-btn" class="audio-close-btn" aria-label="Đóng">✕</button>
@@ -40,8 +40,8 @@
         <div class="setting-item">
           <div class="setting-header-row">
             <label for="voice-volume-input" class="label-with-art">
-              <img data-theme-img="icon-voice.png" src="./vocab_game/ảnh/noel/icon-voice.png" alt="" class="art-icon art-icon-sm" aria-hidden="true" />
-              <span>Đọc từ: <b id="voice-volume-label">100%</b></span>
+              <img data-theme-img="icon-voice.png" src="./vocab_game/ảnh/icon-voice.png" alt="" class="art-icon art-icon-sm" aria-hidden="true" />
+              <span>Đọc từ vựng: <b id="voice-volume-label">100%</b></span>
             </label>
             <button type="button" id="mute-voice-btn" class="mini-btn audio-mini-btn">Tắt đọc</button>
           </div>
@@ -51,7 +51,7 @@
         <div class="setting-item">
           <div class="setting-header-row">
             <label for="music-volume-input" class="label-with-art">
-              <img data-theme-img="icon-music.png" src="./vocab_game/ảnh/noel/icon-music.png" alt="" class="art-icon art-icon-sm" aria-hidden="true" />
+              <img data-theme-img="icon-music.png" src="./vocab_game/ảnh/icon-music.png" alt="" class="art-icon art-icon-sm" aria-hidden="true" />
               <span>Nhạc nền: <b id="music-volume-label">35%</b></span>
             </label>
             <button type="button" id="toggle-music-btn" class="mini-btn audio-mini-btn">Tắt nhạc</button>
@@ -61,51 +61,51 @@
       </div>
     </div>
 
-    <!-- MÀN HÌNH 0: CHỌN CHẾ ĐỘ (PvE HOẶC PvP) -->
+    <!-- MÀN HÌNH 0: MENU CHỌN CHẾ ĐỘ CHÍNH (TỪ VỰNG / NGỮ PHÁP) -->
     <section id="mode-screen" class="screen">
       <div class="festive-banner">
-        <img data-theme-img="icon-bell.png" src="./vocab_game/ảnh/noel/icon-bell.png" alt="" class="art-icon banner-art-left" aria-hidden="true" />
+        <img data-theme-img="icon-bell.png" src="./vocab_game/ảnh/icon-bell.png" alt="" class="art-icon banner-art-left" aria-hidden="true" />
         <h1 class="title">ĐẤU TRƯỜNG KHỦNG LONG</h1>
-        <img data-theme-img="icon-bell.png" src="./vocab_game/ảnh/noel/icon-bell.png" alt="" class="art-icon banner-art-right" aria-hidden="true" />
+        <img data-theme-img="icon-bell.png" src="./vocab_game/ảnh/icon-bell.png" alt="" class="art-icon banner-art-right" aria-hidden="true" />
       </div>
-      <p class="subtitle">CHỌN CHẾ ĐỘ CHIẾN ĐẤU</p>
+      <p class="subtitle">CHỌN CHẾ ĐỘ LUYỆN TẬP</p>
 
       <div class="mode-cards-grid">
         <button type="button" id="select-pve-btn" class="mode-card mode-pve">
           <div class="mode-card-inner">
-            <div class="mode-heading">PvE</div>
+            <div class="mode-heading">TỪ VỰNG</div>
             <div class="mode-art-slot">
               <img
                 data-theme-img="pve.png"
                 src="./vocab_game/ảnh/noel/pve.png"
-                alt="Khủng long PvE"
+                alt="Khủng long Từ vựng"
                 class="mode-cutout-img"
               />
             </div>
-            <div class="mode-desc">Đấu với Bot - Khủng long sự kiện</div>
+            <div class="mode-desc">Đấu từ vựng Anh - Nhật (PvE / PvP)</div>
           </div>
         </button>
 
-        <button type="button" id="select-pvp-btn" class="mode-card mode-pvp">
+        <button type="button" id="select-grammar-race-btn" class="mode-card mode-grammar">
           <div class="mode-card-inner">
-            <div class="mode-heading">PvP</div>
+            <div class="mode-heading">NGỮ PHÁP</div>
             <div class="mode-art-slot">
               <img
                 data-theme-img="pvp.png"
                 src="./vocab_game/ảnh/noel/pvp.png"
-                alt="Khủng long đối kháng PvP"
+                alt="Khủng long Ngữ pháp Dino Race"
                 class="mode-cutout-img"
               />
             </div>
-            <div class="mode-desc">Đấu 2 người chơi - Thách đấu bạn bè</div>
+            <div class="mode-desc">Dino Race • JPD113 - Bài 1</div>
           </div>
         </button>
       </div>
 
       <div class="mode-footer-bar">
         <div class="mode-hint">
-          <img data-theme-img="icon-dino-mini.png" src="./vocab_game/ảnh/noel/icon-dino-mini.png" alt="" class="art-icon art-icon-sm" aria-hidden="true" />
-          <span>Chế độ hiện tại: <strong id="selected-mode-label">PvE (Đấu với Bot)</strong></span>
+          <img data-theme-img="icon-dino-mini.png" src="./vocab_game/ảnh/icon-dino-mini.png" alt="" class="art-icon art-icon-sm" aria-hidden="true" />
+          <span>Chế độ hiện tại: <strong id="selected-mode-label">Từ vựng (PvE)</strong></span>
         </div>
       </div>
     </section>
@@ -113,9 +113,9 @@
     <!-- MÀN HÌNH PHỤ PvP -->
     <section id="pvp-placeholder-screen" class="screen hidden">
       <div class="festive-banner">
-        <img data-theme-img="icon-bell.png" src="./vocab_game/ảnh/noel/icon-bell.png" alt="" class="art-icon banner-art-left" aria-hidden="true" />
+        <img data-theme-img="icon-bell.png" src="./vocab_game/ảnh/icon-bell.png" alt="" class="art-icon banner-art-left" aria-hidden="true" />
         <h1 class="title">ĐẤU TRƯỜNG PvP (2 NGƯỜI CHƠI)</h1>
-        <img data-theme-img="icon-bell.png" src="./vocab_game/ảnh/noel/icon-bell.png" alt="" class="art-icon banner-art-right" aria-hidden="true" />
+        <img data-theme-img="icon-bell.png" src="./vocab_game/ảnh/icon-bell.png" alt="" class="art-icon banner-art-right" aria-hidden="true" />
       </div>
 
       <div class="pvp-empty-box">
@@ -123,7 +123,7 @@
         <h3>Sảnh Phòng &amp; Mã Phòng PvP</h3>
         <p>
           Nhập tên, địa chỉ WebSocket server và tạo/nhập mã phòng để kết nối 2 người chơi.
-          Nhớ chọn ít nhất 4 từ vựng ở sảnh PvE trước khi bắt đầu trận.
+          Nhớ chọn ít nhất 4 từ vựng ở sảnh Từ vựng trước khi bắt đầu trận.
         </p>
 
         <div class="manual-add-form" style="width: 100%; max-width: 640px;">
@@ -166,13 +166,13 @@
       </div>
     </section>
 
-    <!-- MÀN HÌNH 1: SẢNH CHỜ CÀI ĐẶT PvE -->
+    <!-- MÀN HÌNH 1: SẢNH CHỜ CÀI ĐẶT TỪ VỰNG -->
     <section id="lobby-screen" class="screen hidden">
       <div class="lobby-hero-header">
         <div class="festive-banner">
-          <img data-theme-img="icon-bell.png" src="./vocab_game/ảnh/noel/icon-bell.png" alt="" class="art-icon banner-art-left" aria-hidden="true" />
+          <img data-theme-img="icon-bell.png" src="./vocab_game/ảnh/icon-bell.png" alt="" class="art-icon banner-art-left" aria-hidden="true" />
           <h1 class="title">ĐẤU TRƯỜNG KHỦNG LONG</h1>
-          <img data-theme-img="icon-bell.png" src="./vocab_game/ảnh/noel/icon-bell.png" alt="" class="art-icon banner-art-right" aria-hidden="true" />
+          <img data-theme-img="icon-bell.png" src="./vocab_game/ảnh/icon-bell.png" alt="" class="art-icon banner-art-right" aria-hidden="true" />
         </div>
         <div class="lobby-deck-pill">
           <img data-theme-img="pve.png" src="./vocab_game/ảnh/noel/pve.png" alt="" class="deck-dino-badge" aria-hidden="true" />
@@ -185,7 +185,7 @@
       <div class="lobby-top-row">
         <div class="upload-box">
           <label for="file-input" class="label-with-art">
-            <img data-theme-img="icon-folder.png" src="./vocab_game/ảnh/noel/icon-folder.png" alt="" class="art-icon art-icon-sm" aria-hidden="true" />
+            <img data-theme-img="icon-folder.png" src="./vocab_game/ảnh/icon-folder.png" alt="" class="art-icon art-icon-sm" aria-hidden="true" />
             <span>Tải file từ vựng (.csv, .txt, .json, .xlsx, .xls, .docx, .doc):</span>
           </label>
           <input type="file" id="file-input" accept=".csv,.txt,.json,.xlsx,.xls,.docx,.doc" />
@@ -194,7 +194,7 @@
 
         <div class="manual-add-box">
           <div class="manual-add-title label-with-art">
-            <img data-theme-img="icon-quill.png" src="./vocab_game/ảnh/noel/icon-quill.png" alt="" class="art-icon art-icon-sm" aria-hidden="true" />
+            <img data-theme-img="icon-quill.png" src="./vocab_game/ảnh/icon-quill.png" alt="" class="art-icon art-icon-sm" aria-hidden="true" />
             <span>Thêm từ vựng mới vào bộ hiện tại:</span>
           </div>
           <div class="manual-add-form">
@@ -210,7 +210,7 @@
       <div class="vocab-selector-box">
         <div class="vocab-selector-header">
           <span class="label-with-art">
-            <img data-theme-img="icon-dino-mini.png" src="./vocab_game/ảnh/noel/icon-dino-mini.png" alt="" class="art-icon art-icon-sm" aria-hidden="true" />
+            <img data-theme-img="icon-dino-mini.png" src="./vocab_game/ảnh/icon-dino-mini.png" alt="" class="art-icon art-icon-sm" aria-hidden="true" />
             <span>
               Chọn từ vựng tham gia trận (<strong id="selected-count">0</strong>/<strong id="total-count">0</strong> từ được chọn)
             </span>
@@ -223,7 +223,7 @@
         </div>
         <div id="vocab-list-container" class="vocab-list-container"></div>
         <p id="vocab-warning" class="warning-text hidden">
-          <img data-theme-img="icon-ornament.png" src="./vocab_game/ảnh/noel/icon-ornament.png" alt="" class="art-icon art-icon-sm" aria-hidden="true" />
+          <img data-theme-img="icon-ornament.png" src="./vocab_game/ảnh/icon-ornament.png" alt="" class="art-icon art-icon-sm" aria-hidden="true" />
           <span>Cần chọn ít nhất 4 từ vựng để tạo đủ 4 đáp án trắc nghiệm!</span>
         </p>
       </div>
@@ -231,7 +231,7 @@
       <div class="settings-grid">
         <div class="setting-item">
           <label for="hp-mode-select" class="label-with-art">
-            <img data-theme-img="icon-heart.png" src="./vocab_game/ảnh/noel/icon-heart.png" alt="" class="art-icon art-icon-sm" aria-hidden="true" />
+            <img data-theme-img="icon-heart.png" src="./vocab_game/ảnh/icon-heart.png" alt="" class="art-icon art-icon-sm" aria-hidden="true" />
             <span>Máu khởi đầu (HP):</span>
           </label>
           <select id="hp-mode-select" class="custom-select">
@@ -246,7 +246,7 @@
 
         <div class="setting-item">
           <label for="max-rounds-select" class="label-with-art">
-            <img data-theme-img="icon-rounds.png" src="./vocab_game/ảnh/noel/icon-rounds.png" alt="" class="art-icon art-icon-sm" aria-hidden="true" />
+            <img data-theme-img="icon-rounds.png" src="./vocab_game/ảnh/icon-rounds.png" alt="" class="art-icon art-icon-sm" aria-hidden="true" />
             <span>Số hiệp / số từ đấu:</span>
           </label>
           <select id="max-rounds-select" class="custom-select">
@@ -262,7 +262,7 @@
 
       <div class="slider-section">
         <label for="round-time-input" class="label-with-art">
-          <img data-theme-img="icon-clock.png" src="./vocab_game/ảnh/noel/icon-clock.png" alt="" class="art-icon art-icon-sm" aria-hidden="true" />
+          <img data-theme-img="icon-clock.png" src="./vocab_game/ảnh/icon-clock.png" alt="" class="art-icon art-icon-sm" aria-hidden="true" />
           <span>Thời gian mỗi hiệp: <b id="round-time-label">10 giây</b></span>
         </label>
         <input type="range" id="round-time-input" min="5" max="20" step="1" value="10" class="candy-range" />
@@ -276,20 +276,20 @@
 
       <div class="difficulty-box">
         <label class="label-with-art">
-          <img data-theme-img="icon-bot.png" src="./vocab_game/ảnh/noel/icon-bot.png" alt="" class="art-icon art-icon-sm" aria-hidden="true" />
+          <img data-theme-img="icon-bot.png" src="./vocab_game/ảnh/icon-bot.png" alt="" class="art-icon art-icon-sm" aria-hidden="true" />
           <span>Chọn độ khó Bot:</span>
         </label>
         <div class="diff-buttons">
           <button type="button" class="diff-btn" data-level="EASY">
-            <img data-theme-img="diff-easy.png" src="./vocab_game/ảnh/noel/diff-easy.png" alt="" class="art-icon diff-icon" aria-hidden="true" />
+            <img data-theme-img="diff-easy.png" src="./vocab_game/ảnh/diff-easy.png" alt="" class="art-icon diff-icon" aria-hidden="true" />
             <span>Dễ (Tập sự)</span>
           </button>
           <button type="button" class="diff-btn active" data-level="MEDIUM">
-            <img data-theme-img="diff-medium.png" src="./vocab_game/ảnh/noel/diff-medium.png" alt="" class="art-icon diff-icon" aria-hidden="true" />
+            <img data-theme-img="diff-medium.png" src="./vocab_game/ảnh/diff-medium.png" alt="" class="art-icon diff-icon" aria-hidden="true" />
             <span>Vừa (Thành thạo)</span>
           </button>
           <button type="button" class="diff-btn" data-level="HARD">
-            <img data-theme-img="diff-hard.png" src="./vocab_game/ảnh/noel/diff-hard.png" alt="" class="art-icon diff-icon" aria-hidden="true" />
+            <img data-theme-img="diff-hard.png" src="./vocab_game/ảnh/diff-hard.png" alt="" class="art-icon diff-icon" aria-hidden="true" />
             <span>Khó (Cao thủ)</span>
           </button>
         </div>
@@ -297,18 +297,19 @@
 
       <div class="lobby-cta-stack">
         <button type="button" id="start-btn" class="primary-btn">
-          <img data-theme-img="icon-ornament.png" src="./vocab_game/ảnh/noel/icon-ornament.png" alt="" class="art-icon art-icon-sm" aria-hidden="true" />
+          <img data-theme-img="icon-ornament.png" src="./vocab_game/ảnh/icon-ornament.png" alt="" class="art-icon art-icon-sm" aria-hidden="true" />
           <span>VÀO TRẬN NGAY</span>
-          <img data-theme-img="icon-ornament.png" src="./vocab_game/ảnh/noel/icon-ornament.png" alt="" class="art-icon art-icon-sm" aria-hidden="true" />
+          <img data-theme-img="icon-ornament.png" src="./vocab_game/ảnh/icon-ornament.png" alt="" class="art-icon art-icon-sm" aria-hidden="true" />
         </button>
 
-        <div class="lobby-back-row">
+        <div class="lobby-back-row dual-back-row">
           <button type="button" id="back-to-mode-btn" class="back-pill-btn">← Quay lại chọn chế độ</button>
+          <button type="button" id="vocab-back-main-menu-btn" class="back-pill-btn">🏠 Về menu chính</button>
         </div>
       </div>
     </section>
 
-    <!-- MÀN HÌNH 2: CHIẾN ĐẤU -->
+    <!-- MÀN HÌNH 2: CHIẾN ĐẤU TỪ VỰNG (CÓ PHÁT ÂM) -->
     <section id="combat-screen" class="screen hidden">
       <div class="top-bar">
         <span id="round-badge" class="badge">HIỆP 1</span>
@@ -355,8 +356,8 @@
       </div>
 
       <div class="question-box">
-        <button type="button" id="speak-btn" class="speak-btn">
-          <img data-theme-img="icon-voice.png" src="./vocab_game/ảnh/noel/icon-voice.png" alt="" class="art-icon art-icon-sm" aria-hidden="true" />
+        <button type="button" id="speak-btn" class="speak-btn" title="Nghe phát âm từ vựng">
+          <img data-theme-img="icon-voice.png" src="./vocab_game/ảnh/icon-voice.png" alt="" class="art-icon art-icon-sm" aria-hidden="true" />
           <span>Đọc từ</span>
         </button>
         <div id="word-reading" class="reading-text"></div>
@@ -373,7 +374,7 @@
       <div id="battle-log" class="battle-log">Chọn nghĩa đúng nhanh nhất để tấn công!</div>
     </section>
 
-    <!-- MÀN HÌNH 3: KẾT THÚC -->
+    <!-- MÀN HÌNH 3: KẾT THÚC TỪ VỰNG -->
     <section id="gameover-screen" class="screen hidden">
       <div class="gameover-stage">
         <div class="gameover-card">
@@ -386,7 +387,7 @@
 
           <div id="wrong-words-box" class="gameover-wrong-box hidden">
             <h3 class="gameover-wrong-heading label-with-art">
-              <img data-theme-img="icon-quill.png" src="./vocab_game/ảnh/noel/icon-quill.png" alt="" class="art-icon art-icon-sm" aria-hidden="true" />
+              <img data-theme-img="icon-quill.png" src="./vocab_game/ảnh/icon-quill.png" alt="" class="art-icon art-icon-sm" aria-hidden="true" />
               <span>Từ vựng cần ôn lại:</span>
             </h3>
             <ul id="wrong-words-list" class="gameover-wrong-list"></ul>
@@ -403,6 +404,222 @@
         </div>
       </div>
     </section>
+
+    <!-- MÀN HÌNH 4: CHẾ ĐỘ NGỮ PHÁP - DINO RACE (ĐÃ BỎ PHÁT ÂM) -->
+    <section id="dino-race-screen" class="screen hidden">
+      <div class="lobby-hero-header">
+        <div class="festive-banner">
+          <img data-theme-img="icon-bell.png" src="./vocab_game/ảnh/icon-bell.png" alt="" class="art-icon banner-art-left" aria-hidden="true" />
+          <h1 class="title">DINO RACE • NGỮ PHÁP</h1>
+          <img data-theme-img="icon-bell.png" src="./vocab_game/ảnh/icon-bell.png" alt="" class="art-icon banner-art-right" aria-hidden="true" />
+        </div>
+
+        <div class="dr-sub-toolbar">
+          <div class="lobby-deck-pill">
+            <img data-theme-img="pvp.png" src="./vocab_game/ảnh/noel/pvp.png" alt="" class="deck-dino-badge" aria-hidden="true" />
+            <span class="subtitle">
+              Bộ bài hiện tại: <strong id="dr-active-deck-label">JPD113 - Bài 1 (第1課 • 28 câu)</strong>
+            </span>
+          </div>
+          <div class="dr-toolbar-actions">
+            <button type="button" id="dr-btn-export-json" class="mini-btn">
+              <img data-theme-img="icon-quill.png" src="./vocab_game/ảnh/icon-quill.png" alt="" class="art-icon art-icon-sm" aria-hidden="true" />
+              <span>Lấy Data JSON</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Khung xem trước câu hỏi trước khi xác nhận dùng -->
+      <div id="dr-preview-box" class="dr-preview-box hidden">
+        <div class="dr-preview-header">
+          <span id="dr-preview-summary" class="dr-preview-summary"></span>
+          <div class="dr-preview-name-wrap">
+            <label for="dr-custom-deck-name">Tên bộ bài:</label>
+            <input type="text" id="dr-custom-deck-name" class="manual-input dr-deck-name-input" placeholder="Nhập tên bộ bài tập" />
+          </div>
+        </div>
+
+        <ul id="dr-preview-errors" class="dr-preview-errors hidden"></ul>
+        <div id="dr-preview-list" class="dr-preview-list"></div>
+
+        <div class="dr-preview-actions">
+          <button type="button" id="dr-btn-confirm-import" class="mini-btn dr-confirm-btn">✓ Xác nhận dùng bộ này</button>
+          <button type="button" id="dr-btn-cancel-import" class="mini-btn">✕ Huỷ</button>
+        </div>
+      </div>
+
+      <!-- Màn con 1: Chọn bộ bài, khủng long & cấp độ -->
+      <div id="dr-screen-setup" class="dr-setup-stack">
+        <div class="upload-box">
+          <label for="dr-file-input" class="label-with-art">
+            <img data-theme-img="icon-folder.png" src="./vocab_game/ảnh/icon-folder.png" alt="" class="art-icon art-icon-sm" aria-hidden="true" />
+            <span>Tải file bài tập ngữ pháp (.docx, .csv, .xlsx, .xls):</span>
+          </label>
+          <input type="file" id="dr-file-input" accept=".docx,.csv,.xlsx,.xls" />
+          <p id="dr-upload-status" class="status-text"></p>
+
+          <div class="dr-deck-picker-inline">
+            <span class="dr-deck-picker-label">Bộ câu hỏi khả dụng (có sẵn &amp; đã tải trong phiên):</span>
+            <div id="dr-deck-selector" class="dr-deck-selector"></div>
+          </div>
+        </div>
+
+        <div class="difficulty-box">
+          <label class="label-with-art">
+            <img data-theme-img="icon-dino-mini.png" src="./vocab_game/ảnh/icon-dino-mini.png" alt="" class="art-icon art-icon-sm" aria-hidden="true" />
+            <span>1. Chọn chiến binh Khủng Long của bạn:</span>
+          </label>
+          <div class="diff-buttons" id="dr-dino-selector">
+            <button type="button" class="diff-btn dr-dino-card active" data-dino="🦖" data-name="Rex Xanh">
+              <img data-theme-img="diff-easy.png" src="./vocab_game/ảnh/diff-easy.png" alt="" class="art-icon diff-icon" aria-hidden="true" />
+              <span>Rex Xanh • Ổn định</span>
+            </button>
+            <button type="button" class="diff-btn dr-dino-card" data-dino="🦕" data-name="Bronto Cổ Dài">
+              <img data-theme-img="diff-medium.png" src="./vocab_game/ảnh/diff-medium.png" alt="" class="art-icon diff-icon" aria-hidden="true" />
+              <span>Bronto • Bậc thầy Kanji</span>
+            </button>
+            <button type="button" class="diff-btn dr-dino-card" data-dino="🐉" data-name="Rồng Lửa">
+              <img data-theme-img="diff-hard.png" src="./vocab_game/ảnh/diff-hard.png" alt="" class="art-icon diff-icon" aria-hidden="true" />
+              <span>Rồng Lửa • Combo bứt phá</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="vocab-selector-box">
+          <div class="vocab-selector-header">
+            <span class="label-with-art">
+              <img data-theme-img="icon-rounds.png" src="./vocab_game/ảnh/icon-rounds.png" alt="" class="art-icon art-icon-sm" aria-hidden="true" />
+              <span>2. Chọn chế độ &amp; Cấp độ thử thách:</span>
+            </span>
+          </div>
+          <div class="dr-level-grid" id="dr-level-selector"></div>
+        </div>
+
+        <div class="lobby-cta-stack">
+          <button type="button" id="dr-btn-start-game" class="primary-btn">
+            <img data-theme-img="icon-ornament.png" src="./vocab_game/ảnh/icon-ornament.png" alt="" class="art-icon art-icon-sm" aria-hidden="true" />
+            <span>BẮT ĐẦU ĐƯỜNG ĐUA</span>
+            <img data-theme-img="icon-ornament.png" src="./vocab_game/ảnh/icon-ornament.png" alt="" class="art-icon art-icon-sm" aria-hidden="true" />
+          </button>
+
+          <div class="lobby-back-row">
+            <button type="button" id="dr-btn-back-menu-setup" class="back-pill-btn">← Quay lại menu chọn chế độ</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Màn con 2: Đường đua & câu hỏi -->
+      <div id="dr-screen-game" class="dr-game-stack hidden">
+        <div class="top-bar dr-race-hud">
+          <span id="dr-hud-progress" class="badge">CÂU 1 / 28</span>
+          <span class="timer">Điểm: <b id="dr-hud-score">0</b> • <b id="dr-hud-combo">🔥 x0</b></span>
+          <button type="button" id="dr-btn-quit" class="mini-btn">Thoát đua</button>
+        </div>
+
+        <div class="dr-race-track">
+          <div class="dr-lane">
+            <span class="dr-lane-tag" id="dr-player-lane-name">Bạn (Rex Xanh)</span>
+            <div class="dr-runner" id="dr-player-runner" style="left: 2%;">
+              <span class="dr-runner-sprite" id="dr-player-sprite">🦖</span>
+              <span class="dr-boost-flame hidden" id="dr-boost-flame">🔥</span>
+              <span class="dr-trip-obstacle hidden" id="dr-trip-cactus">🌵</span>
+            </div>
+            <div class="dr-finish-line">🏁</div>
+          </div>
+
+          <div class="dr-lane">
+            <span class="dr-lane-tag dr-bot-tag">Đối thủ: Robo-Rex 🤖</span>
+            <div class="dr-runner" id="dr-bot-runner" style="left: 2%;">
+              <span class="dr-runner-sprite">🦾🦖</span>
+            </div>
+            <div class="dr-finish-line">🏁</div>
+          </div>
+        </div>
+
+        <div class="question-box dr-question-box">
+          <div class="dr-q-header">
+            <span id="dr-q-level-badge" class="dr-lvl-badge dr-badge-1">CẤP ĐỘ 1</span>
+            <span id="dr-q-category" class="reading-text">Từ vựng &amp; Ngữ cảnh</span>
+          </div>
+
+          <div id="dr-q-passage" class="dr-q-passage hidden"></div>
+          <div id="dr-q-text" class="dr-q-text">Đang tải câu hỏi...</div>
+        </div>
+
+        <div id="dr-options-grid" class="options-grid"></div>
+
+        <div id="dr-feedback-box" class="battle-log dr-feedback-box hidden">
+          <div id="dr-feedback-title" class="dr-feedback-title"></div>
+          <p id="dr-feedback-explanation" class="dr-feedback-explanation"></p>
+          <button type="button" id="dr-btn-next" class="primary-btn dr-next-btn">Câu tiếp theo ➔</button>
+        </div>
+      </div>
+
+      <!-- Màn con 3: Kết quả & ôn câu sai -->
+      <div id="dr-screen-result" class="gameover-stage dr-result-stage hidden">
+        <div class="gameover-card">
+          <div class="gameover-header">
+            <div class="gameover-ribbon">
+              <h2 id="dr-result-title" class="gameover-title">KẾT QUẢ ĐƯỜNG ĐUA</h2>
+            </div>
+            <p id="dr-result-subtitle" class="gameover-subtitle"></p>
+          </div>
+
+          <div class="dr-stats-grid">
+            <div class="dr-stat-box">
+              <span>Tổng điểm</span>
+              <strong id="dr-res-score">0</strong>
+            </div>
+            <div class="dr-stat-box">
+              <span>Trả lời đúng</span>
+              <strong id="dr-res-correct">0 / 0</strong>
+            </div>
+            <div class="dr-stat-box">
+              <span>Combo cao nhất</span>
+              <strong id="dr-res-max-combo">0</strong>
+            </div>
+          </div>
+
+          <div id="dr-wrong-review-section" class="gameover-wrong-box hidden">
+            <h3 class="gameover-wrong-heading label-with-art">
+              <img data-theme-img="icon-quill.png" src="./vocab_game/ảnh/icon-quill.png" alt="" class="art-icon art-icon-sm" aria-hidden="true" />
+              <span>Các câu cần ôn lại:</span>
+            </h3>
+            <ul id="dr-wrong-list" class="gameover-wrong-list"></ul>
+          </div>
+
+          <div class="gameover-actions">
+            <button type="button" id="dr-btn-restart" class="rpg-btn-primary">
+              🔄 ĐUA LẠI VÒNG NÀY
+            </button>
+            <button type="button" id="dr-btn-home" class="rpg-btn-secondary">
+              🎯 CHỌN LẠI NHÂN VẬT / CHẶNG
+            </button>
+            <button type="button" id="dr-btn-back-menu-result" class="back-pill-btn">
+              ← Quay lại menu chọn chế độ
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- MODAL XUẤT DATA JSON CHO DINO RACE -->
+  <div id="dr-json-modal" class="dr-modal hidden" role="dialog" aria-modal="true" aria-label="Dữ liệu ngân hàng câu hỏi JSON">
+    <div class="dr-modal-content">
+      <div class="dr-modal-header">
+        <h3>📦 Dữ liệu ngân hàng câu hỏi (JSON / JS Array)</h3>
+        <button type="button" id="dr-btn-close-modal" class="audio-close-btn" aria-label="Đóng">✕</button>
+      </div>
+      <p class="dr-modal-desc">
+        Sao chép mảng dữ liệu dưới đây để tích hợp hoặc lưu trữ:
+      </p>
+      <textarea id="dr-json-output" readonly></textarea>
+      <div class="dr-modal-footer">
+        <button type="button" id="dr-btn-copy-json" class="mini-btn">📋 Sao chép mã</button>
+      </div>
+    </div>
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>

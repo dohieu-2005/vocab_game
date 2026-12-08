@@ -24,7 +24,6 @@ let bgmFileReady = false;
 let bgmProbeStarted = false;
 let isSpeakingWord = false;
 
-// Giai điệu hộp nhạc dự phòng khi chưa có file nhạc trong ./vocab_game/nhac/
 const WINTER_MELODY = [
   523.25, 659.25, 783.99, 659.25,
   587.33, 698.46, 880.00, 698.46,
@@ -44,17 +43,18 @@ export function applyEventThemeAssets() {
   root.style.setProperty('--img-bg-main', `url("${folder}/bg-main.png")`);
   root.style.setProperty('--img-card-pve', `url("${folder}/card-pve.png")`);
   root.style.setProperty('--img-card-pvp', `url("${folder}/card-pvp.png")`);
-  root.style.setProperty('--img-btn-primary', `url("${folder}/btn-primary.png")`);
-  root.style.setProperty('--img-btn-primary-hover', `url("${folder}/btn-primary-hover.png")`);
-  root.style.setProperty('--img-btn-secondary', `url("${folder}/btn-secondary.png")`);
-  root.style.setProperty('--img-btn-secondary-hover', `url("${folder}/btn-secondary-hover.png")`);
-  root.style.setProperty('--img-btn-diff', `url("${folder}/btn-diff.png")`);
-  root.style.setProperty('--img-btn-diff-active', `url("${folder}/btn-diff-active.png")`);
+  root.style.setProperty('--img-btn-primary', 'none');
+  root.style.setProperty('--img-btn-primary-hover', 'none');
+  root.style.setProperty('--img-btn-secondary', 'none');
+  root.style.setProperty('--img-btn-secondary-hover', 'none');
+  root.style.setProperty('--img-btn-diff', 'none');
+  root.style.setProperty('--img-btn-diff-active', 'none');
 
   document.querySelectorAll('img[data-theme-img]').forEach(img => {
     const fileName = img.getAttribute('data-theme-img');
     if (!fileName) return;
-    const nextSrc = `${folder}/${fileName}`;
+    const themeSpecificArt = fileName === 'pve.png' || fileName === 'pvp.png';
+    const nextSrc = themeSpecificArt ? `${folder}/${fileName}` : `./vocab_game/ảnh/${fileName}`;
     img.onerror = () => {
       img.onerror = null;
       img.src = `./vocab_game/ảnh/${fileName}`;
@@ -217,6 +217,43 @@ export function syncMusicPlayback() {
       noteStep += 1;
     }, 520);
   }
+}
+
+const SFX_SEQUENCES = {
+  correct: { notes: [660, 880], wave: 'sine', noteMs: 95, gapMs: 35, volume: 0.11 },
+  wrong: { notes: [220, 165], wave: 'triangle', noteMs: 125, gapMs: 45, volume: 0.10 },
+  ult: { notes: [330, 494, 659, 988], wave: 'sawtooth', noteMs: 90, gapMs: 25, volume: 0.075 },
+  win: { notes: [523, 659, 784, 1047], wave: 'sine', noteMs: 150, gapMs: 35, volume: 0.10 },
+  lose: { notes: [392, 330, 262], wave: 'triangle', noteMs: 180, gapMs: 45, volume: 0.09 }
+};
+
+export function playSfx(name) {
+  const effect = SFX_SEQUENCES[name];
+  if (!effect || typeof window === 'undefined') return;
+
+  const ctx = ensureAudioContext();
+  if (!ctx) return;
+
+  const startAt = ctx.currentTime + 0.015;
+  const noteLength = effect.noteMs / 1000;
+  const gapLength = effect.gapMs / 1000;
+
+  effect.notes.forEach((frequency, index) => {
+    const start = startAt + index * (noteLength + gapLength);
+    const oscillator = ctx.createOscillator();
+    const gain = ctx.createGain();
+
+    oscillator.type = effect.wave;
+    oscillator.frequency.setValueAtTime(frequency, start);
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.exponentialRampToValueAtTime(effect.volume, start + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + noteLength);
+
+    oscillator.connect(gain);
+    gain.connect(ctx.destination);
+    oscillator.start(start);
+    oscillator.stop(start + noteLength + 0.01);
+  });
 }
 
 export function syncAudioControlsUI() {
@@ -448,7 +485,7 @@ export function exitMatchToHome() {
   state.pvp.role = '';
 
   const modeLabel = document.getElementById('selected-mode-label');
-  if (modeLabel) modeLabel.textContent = 'PvE (Đấu với Bot)';
+  if (modeLabel) modeLabel.textContent = 'Từ vựng (PvE)';
 
   showOnlyScreen('mode-screen');
 }
@@ -587,7 +624,7 @@ export function initUiEvents() {
   document.getElementById('select-pve-btn')?.addEventListener('click', () => {
     state.gameMode = 'PVE';
     const modeLabel = document.getElementById('selected-mode-label');
-    if (modeLabel) modeLabel.textContent = 'PvE (Đấu với Bot)';
+    if (modeLabel) modeLabel.textContent = 'Từ vựng (PvE)';
     showOnlyScreen('lobby-screen');
   });
 

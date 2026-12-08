@@ -1,5 +1,6 @@
 /* =====================================================================
    [CSS-01] CẤU HÌNH FONT & ĐƯỜNG DẪN ẢNH GIAO DIỆN THEO CHỦ ĐỀ SỰ KIỆN
+   -> Đổi nền, khung thẻ, khung nút cho TOÀN BỘ WEB (Từ vựng & Ngữ pháp) tại đây
    ===================================================================== */
 :root {
   --font-main: "Be Vietnam Pro", "Noto Sans JP", system-ui, -apple-system, sans-serif;
@@ -8,21 +9,25 @@
   /* 1. Ảnh nền toàn trang (1920x1080, 16:9) */
   --img-bg-main: url("./vocab_game/ảnh/noel/bg-main.png");
 
-  /* 2. Ảnh khung thẻ chọn chế độ PvE & PvP (600x720, tỉ lệ 5:6) */
+  /* 2. Ảnh khung thẻ chọn chế độ ở menu đầu tiên (600x720, tỉ lệ 5:6) */
   --img-card-pve: url("./vocab_game/ảnh/noel/card-pve.png");
   --img-card-pvp: url("./vocab_game/ảnh/noel/card-pvp.png");
+  --img-card-grammar: url("./vocab_game/ảnh/noel/card-pvp.png");
 
   /* 3. Ảnh nút bấm chính (640x110, ~6:1) */
-  --img-btn-primary: url("./vocab_game/ảnh/noel/btn-primary.png");
-  --img-btn-primary-hover: url("./vocab_game/ảnh/noel/btn-primary-hover.png");
+  --img-btn-primary: none;
+  --img-btn-primary-hover: none;
 
   /* 4. Ảnh nút bấm phụ (480x96, 5:1) */
-  --img-btn-secondary: url("./vocab_game/ảnh/noel/btn-secondary.png");
-  --img-btn-secondary-hover: url("./vocab_game/ảnh/noel/btn-secondary-hover.png");
+  --img-btn-secondary: none;
+  --img-btn-secondary-hover: none;
 
-  /* 5. Ảnh nút chọn độ khó Bot (320x80, 4:1) */
-  --img-btn-diff: url("./vocab_game/ảnh/noel/btn-diff.png");
-  --img-btn-diff-active: url("./vocab_game/ảnh/noel/btn-diff-active.png");
+  /* 5. Ảnh nút chọn độ khó / chọn khủng long (320x80, 4:1) */
+  --img-btn-diff: none;
+  --img-btn-diff-active: none;
+
+  /* 6. Nền đường đua Dino Race */
+  --dr-track-bg: linear-gradient(180deg, rgba(12, 34, 66, 0.94) 0%, rgba(19, 48, 86, 0.94) 48%, rgba(36, 28, 16, 0.95) 48%, rgba(56, 43, 22, 0.95) 100%);
 }
 
 *,
@@ -84,7 +89,7 @@ input::placeholder {
   display: none;
 }
 
-/* Hệ thống icon hình ảnh (.art-icon) thay vì emoji */
+/* Hệ thống icon hình ảnh (.art-icon) */
 .art-icon {
   display: inline-block;
   object-fit: contain;
@@ -220,6 +225,9 @@ input::placeholder {
   color: #fde68a;
 }
 
+/* =====================================================================
+   [CSS-02] MÀN HÌNH 0: MENU CHỌN CHẾ ĐỘ (TỪ VỰNG & NGỮ PHÁP)
+   ===================================================================== */
 #mode-screen {
   justify-content: space-between;
   gap: 6px;
@@ -282,6 +290,10 @@ input::placeholder {
 
 .mode-pvp {
   background-image: var(--img-card-pvp) !important;
+}
+
+.mode-grammar {
+  background-image: var(--img-card-grammar) !important;
 }
 
 .mode-card-inner {
@@ -375,7 +387,7 @@ input::placeholder {
   height: 9%;
   padding: 0 6px;
   z-index: 3;
-  display: center;
+  display: flex;
   align-items: center;
   justify-content: center;
   font-size: clamp(0.75rem, 1.3vw, 0.95rem);
@@ -403,7 +415,7 @@ input::placeholder {
   border-radius: 999px;
   background: rgba(8, 17, 33, 0.85);
   border: 1.5px solid rgba(251, 191, 36, 0.7);
-  font-size: 1.25rem;
+  font-size: 1.05rem;
   font-weight: 600;
   color: #fde047;
 }
@@ -412,6 +424,9 @@ input::placeholder {
   color: #ffffff;
 }
 
+/* =====================================================================
+   [CSS-03] SẢNH PHỤ PvP & SẢNH CHỜ TỪ VỰNG
+   ===================================================================== */
 .pvp-empty-box {
   flex: 1 1 auto;
   min-height: 0;
@@ -477,6 +492,10 @@ input::placeholder {
   border: 1px solid rgba(251, 191, 36, 0.45);
 }
 
+.lobby-deck-pill .subtitle {
+  font-size: 0.92rem;
+}
+
 .deck-dino-badge {
   width: 24px;
   height: 24px;
@@ -510,7 +529,8 @@ input::placeholder {
 .upload-box label,
 .manual-add-title,
 .slider-section label,
-.setting-item label {
+.setting-item label,
+.difficulty-box > label {
   font-size: 0.85rem;
   font-weight: 700;
   color: #fde68a;
@@ -819,8 +839,16 @@ input::placeholder {
   flex-shrink: 0;
   display: flex;
   justify-content: center;
+  gap: 8px;
 }
 
+.dual-back-row .back-pill-btn {
+  width: 50%;
+}
+
+/* =====================================================================
+   [CSS-04] MÀN HÌNH CHIẾN ĐẤU & KẾT THÚC
+   ===================================================================== */
 #combat-screen {
   justify-content: space-between;
 }
@@ -1028,7 +1056,8 @@ input::placeholder {
   text-align: center;
 }
 
-#gameover-screen {
+#gameover-screen,
+.dr-result-stage {
   justify-content: center;
   align-items: center;
   overflow: hidden;
@@ -1036,12 +1065,13 @@ input::placeholder {
 
 .gameover-stage {
   width: 100%;
-  max-width: 520px;
+  max-width: 560px;
   height: 100%;
   min-height: 0;
   display: flex;
   align-items: center;
   justify-content: center;
+  margin: 0 auto;
 }
 
 .gameover-card {
@@ -1079,8 +1109,9 @@ input::placeholder {
 
 .gameover-title {
   margin: 0;
-  font-size: clamp(1.25rem, 3vw, 1.7rem);
+  font-size: clamp(1.15rem, 2.8vw, 1.55rem);
   font-weight: 900;
+  color: #1e1300;
 }
 
 .gameover-subtitle {
@@ -1215,79 +1246,9 @@ input::placeholder {
   transform: translateY(1px);
 }
 
-@media (max-width: 720px) {
-  .lobby-top-row {
-    grid-template-columns: 1fr;
-  }
-}
-
-@media (max-width: 680px) {
-  .game-container {
-    width: calc(100vw - 12px);
-    height: calc(100dvh - 14px);
-    margin: 7px auto;
-    padding: 14px 12px;
-    border-width: 2.5px;
-  }
-
-  .festive-banner {
-    max-width: calc(100% - 54px);
-    padding: 6px 14px;
-  }
-
-  .banner-art-left,
-  .banner-art-right {
-    width: 18px;
-    height: 18px;
-  }
-
-  .mode-cards-grid {
-    grid-template-columns: 1fr;
-    gap: 8px;
-    padding: 0 4px;
-  }
-
-  .mode-card {
-    aspect-ratio: 5 / 6;
-    height: 100%;
-    max-height: 225px;
-    width: auto;
-  }
-
-  .mode-heading {
-    font-size: 0.95rem;
-  }
-
-  .mode-cutout-img {
-    height: 85%;
-    max-height: 96px;
-    min-height: 52px;
-  }
-
-  .mode-desc {
-    width: 56%;
-    font-size: 0.58rem;
-    line-height: 1.1;
-  }
-
-  .diff-buttons {
-    grid-template-columns: 1fr;
-  }
-
-  .diff-btn {
-    aspect-ratio: auto;
-    max-height: none;
-  }
-
-  .manual-add-form,
-  .vocab-list-container,
-  .settings-grid,
-  .fighters-grid,
-  .options-grid {
-    grid-template-columns: 1fr;
-  }
-}
-
+/* =====================================================================
+   [CSS-05] NÚT CÀI ĐẶT ÂM THANH GÓC TRÊN TRÁI
+   ===================================================================== */
 .audio-gear-widget {
   position: absolute;
   top: 20px;
@@ -1367,20 +1328,554 @@ input::placeholder {
   color: #fda4af;
 }
 
-.setting-header-row {
+#round-badge {
+  position: relative;
+  left: 30px;
+  top: 1px;
+}
+
+/* =====================================================================
+   [CSS-06] CHẾ ĐỘ NGỮ PHÁP (DINO RACE) - DÙNG CHUNG STYLE VỚI TỪ VỰNG
+   ===================================================================== */
+.dr-sub-toolbar {
+  width: 100%;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.dr-toolbar-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dr-setup-stack,
+.dr-game-stack {
+  display: flex;
+  flex-direction: column;
   gap: 8px;
 }
 
-.audio-mini-btn {
-  height: 26px;
-  padding: 2px 9px;
-  font-size: 0.76rem;
+.dr-level-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
 }
-#round-badge {/*vị trí của bage hiển thị hiệp*/
+
+.dr-level-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  padding: 8px 11px;
+  border-radius: 10px;
+  border: 1.5px solid rgba(148, 163, 184, 0.28);
+  background: linear-gradient(90deg, rgba(16, 36, 66, 0.95) 0%, rgba(12, 27, 50, 0.95) 100%);
+  color: #f8fafc;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.14s ease, filter 0.14s ease;
+}
+
+.dr-level-btn:hover {
+  transform: translateY(-1px);
+  border-color: rgba(251, 191, 36, 0.65);
+  filter: brightness(1.06);
+}
+
+.dr-level-btn.active {
+  border-color: #fde047;
+  background: linear-gradient(180deg, rgba(185, 28, 28, 0.72) 0%, rgba(127, 29, 29, 0.85) 100%);
+  box-shadow: 0 0 12px rgba(251, 191, 36, 0.3);
+}
+
+.dr-level-btn strong {
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: #fef08a;
+}
+
+.dr-level-btn small {
+  font-size: 0.75rem;
+  color: #cbd5e1;
+}
+
+.dr-lvl-badge {
+  font-size: 0.68rem;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+  text-transform: uppercase;
+  border: 1px solid rgba(251, 191, 36, 0.45);
+}
+
+.dr-badge-all { background: rgba(245, 158, 11, 0.22); color: #fde68a; }
+.dr-badge-1 { background: rgba(34, 197, 94, 0.2); color: #86efac; }
+.dr-badge-2 { background: rgba(56, 189, 248, 0.2); color: #7dd3fc; }
+.dr-badge-3 { background: rgba(192, 132, 252, 0.2); color: #e9d5ff; }
+.dr-badge-4 { background: rgba(251, 113, 133, 0.22); color: #fda4af; }
+
+.dr-race-hud #dr-hud-progress {
   position: relative;
-  left: 30px; /* tăng để sang phải, giảm để sang trái */
-  top: 1px;   /* tăng để xuống dưới, giảm để lên trên */
+  left: 28px;
+}
+
+.dr-race-track {
+  position: relative;
+  background: var(--dr-track-bg);
+  border-radius: 14px;
+  padding: 8px 14px;
+  border: 1.5px solid rgba(251, 191, 36, 0.42);
+  overflow: hidden;
+}
+
+.dr-lane {
+  position: relative;
+  height: 46px;
+  border-bottom: 1.5px dashed rgba(251, 191, 36, 0.28);
+  display: flex;
+  align-items: center;
+}
+
+.dr-lane:last-child {
+  border-bottom: none;
+}
+
+.dr-lane-tag {
+  position: absolute;
+  top: 2px;
+  left: 4px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: rgba(7, 15, 29, 0.85);
+  border: 1px solid rgba(251, 191, 36, 0.35);
+  color: #fde68a;
+  padding: 1px 7px;
+  border-radius: 6px;
+}
+
+.dr-bot-tag {
+  color: #fda4af;
+  border-color: rgba(251, 113, 133, 0.4);
+}
+
+.dr-runner {
+  position: absolute;
+  bottom: 2px;
+  transition: left 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+  display: flex;
+  align-items: center;
+  z-index: 2;
+}
+
+.dr-runner-sprite {
+  font-size: 1.85rem;
+  display: inline-block;
+  transform: scaleX(-1);
+  animation: drDinoBounce 0.45s infinite alternate;
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.65));
+}
+
+.dr-boost-flame {
+  font-size: 1.15rem;
+  margin-left: -4px;
+}
+
+.dr-trip-obstacle {
+  font-size: 1.2rem;
+  margin-left: 4px;
+}
+
+.dr-finish-line {
+  position: absolute;
+  right: 6px;
+  font-size: 1.4rem;
+}
+
+@keyframes drDinoBounce {
+  from { transform: scaleX(-1) translateY(0); }
+  to { transform: scaleX(-1) translateY(-4px); }
+}
+
+.dr-question-box {
+  align-items: stretch;
+  text-align: left;
+  min-height: 92px;
+  padding: 10px 14px;
+}
+
+.dr-q-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.dr-q-header .speak-btn {
+  margin-left: auto;
+}
+
+.dr-q-passage {
+  background: rgba(245, 158, 11, 0.12);
+  border-left: 3.5px solid #fbbf24;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  color: #fef3c7;
+}
+
+.dr-q-text {
+  font-size: clamp(0.98rem, 2vw, 1.12rem);
+  font-weight: 700;
+  line-height: 1.45;
+  color: #ffffff;
+  white-space: pre-line;
+}
+
+.dr-feedback-box {
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.dr-feedback-box.is-correct {
+  border: 1.5px solid #4ade80;
+  background: rgba(20, 83, 45, 0.55);
+}
+
+.dr-feedback-box.is-wrong {
+  border: 1.5px solid #fb7185;
+  background: rgba(153, 27, 27, 0.55);
+}
+
+.dr-feedback-title {
+  font-weight: 800;
+  font-size: 0.9rem;
+  color: #fef08a;
+}
+
+.dr-feedback-explanation {
+  margin: 0;
+  font-size: 0.84rem;
+  font-weight: 500;
+  line-height: 1.4;
+  color: #f8fafc;
+}
+
+.dr-next-btn {
+  min-height: 40px;
+  max-height: 44px;
+}
+
+.dr-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.dr-stat-box {
+  background: rgba(6, 13, 26, 0.78);
+  border: 1px solid rgba(251, 191, 36, 0.35);
+  border-radius: 10px;
+  padding: 8px;
+}
+
+.dr-stat-box span {
+  display: block;
+  font-size: 0.76rem;
+  color: #cbd5e1;
+}
+
+.dr-stat-box strong {
+  font-size: 1.15rem;
+  color: #fde047;
+}
+
+.dr-correct-text {
+  color: #86efac;
+  font-weight: 700;
+}
+
+/* Modal JSON đồng bộ tông tối - vàng */
+.dr-modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(4, 10, 22, 0.78);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 60;
+  color: #f8fafc;
+}
+
+.dr-modal-content {
+  background: linear-gradient(180deg, #0e1e3a 0%, #071124 100%);
+  border: 2px solid #fbbf24;
+  border-radius: 16px;
+  max-width: 680px;
+  width: 100%;
+  padding: 18px;
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.75);
+}
+
+.dr-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.dr-modal-header h3 {
+  margin: 0;
+  font-size: 0.98rem;
+  color: #fde68a;
+}
+
+.dr-modal-desc {
+  margin: 0 0 10px;
+  font-size: 0.82rem;
+  color: #cbd5e1;
+}
+
+#dr-json-output {
+  width: 100%;
+  height: 230px;
+  font-family: Consolas, monospace;
+  font-size: 0.8rem;
+  padding: 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(251, 191, 36, 0.35);
+  background: #040b18;
+  color: #7dd3fc;
+  resize: vertical;
+  margin-bottom: 10px;
+}
+
+.dr-modal-footer {
+  text-align: right;
+}
+
+/* =====================================================================
+   [CSS-07] RESPONSIVE MOBILE
+   ===================================================================== */
+@media (max-width: 720px) {
+  .lobby-top-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 680px) {
+  .game-container {
+    width: calc(100vw - 12px);
+    height: calc(100dvh - 14px);
+    margin: 7px auto;
+    padding: 14px 12px;
+    border-width: 2.5px;
+  }
+
+  .festive-banner {
+    max-width: calc(100% - 54px);
+    padding: 6px 14px;
+  }
+
+  .banner-art-left,
+  .banner-art-right {
+    width: 18px;
+    height: 18px;
+  }
+
+  .mode-cards-grid {
+    grid-template-columns: 1fr;
+    gap: 8px;
+    padding: 0 4px;
+  }
+
+  .mode-card {
+    aspect-ratio: 5 / 6;
+    height: 100%;
+    max-height: 225px;
+    width: auto;
+  }
+
+  .mode-heading {
+    font-size: 0.95rem;
+  }
+
+  .mode-cutout-img {
+    height: 85%;
+    max-height: 96px;
+    min-height: 52px;
+  }
+
+  .mode-desc {
+    width: 56%;
+    font-size: 0.58rem;
+    line-height: 1.1;
+  }
+
+  .diff-buttons,
+  .dr-level-grid,
+  .dr-stats-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .diff-btn {
+    aspect-ratio: auto;
+    max-height: none;
+  }
+
+  .manual-add-form,
+  .vocab-list-container,
+  .settings-grid,
+  .fighters-grid,
+  .options-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .dual-back-row {
+    flex-direction: column;
+  }
+
+  .dual-back-row .back-pill-btn {
+    width: 100%;
+  }
+}
+.dr-deck-picker-inline {
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.dr-deck-picker-label {
+  font-size: 0.78rem;
+  color: #cbd5e1;
+  font-weight: 600;
+}
+
+.dr-deck-selector {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.dr-deck-pill-btn {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(251, 191, 36, 0.35);
+  background: rgba(15, 31, 61, 0.92);
+  color: #e2e8f0;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.12s ease, background 0.12s ease;
+}
+
+.dr-deck-pill-btn:hover {
+  transform: translateY(-1px);
+  border-color: #fbbf24;
+}
+
+.dr-deck-pill-btn.active {
+  border-color: #fde047;
+  background: linear-gradient(180deg, #b91c1c 0%, #7f1d1d 100%);
+  color: #fffbeb;
+}
+
+.dr-preview-box {
+  padding: 11px 14px;
+  border-radius: 14px;
+  background: rgba(9, 21, 44, 0.96);
+  border: 1.5px solid #fbbf24;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dr-preview-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.dr-preview-summary {
+  font-size: 0.86rem;
+  font-weight: 800;
+  color: #fde68a;
+}
+
+.dr-preview-name-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.82rem;
+  color: #e2e8f0;
+}
+
+.dr-deck-name-input {
+  width: 220px;
+  height: 31px;
+  font-size: 0.82rem;
+}
+
+.dr-preview-errors {
+  margin: 0;
+  padding-left: 18px;
+  max-height: 76px;
+  overflow-y: auto;
+  font-size: 0.78rem;
+  color: #fda4af;
+}
+
+.dr-preview-list {
+  max-height: 155px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-right: 4px;
+}
+
+.dr-preview-item {
+  padding: 7px 10px;
+  border-radius: 9px;
+  background: rgba(15, 29, 54, 0.92);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  font-size: 0.82rem;
+}
+
+.dr-preview-q {
+  color: #f8fafc;
+  margin-bottom: 2px;
+}
+
+.dr-preview-meta {
+  font-size: 0.76rem;
+  color: #cbd5e1;
+}
+
+.dr-preview-more,
+.dr-preview-empty {
+  font-size: 0.8rem;
+  color: #94a3b8;
+  font-style: italic;
+}
+
+.dr-preview-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.dr-confirm-btn {
+  background: linear-gradient(180deg, #16a34a 0%, #15803d 100%);
+  border-color: #86efac;
 }

@@ -1,10 +1,33 @@
 export const BOT_LEVELS = {
-  EASY: { name: 'Bot Tập Sự', minRatio: 0.50, maxRatio: 0.85, acc: 0.6 },
-  MEDIUM: { name: 'Bot Thành Thạo', minRatio: 0.28, maxRatio: 0.55, acc: 0.8 },
-  HARD: { name: 'Bot Cao Thủ', minRatio: 0.14, maxRatio: 0.32, acc: 0.92 }
+  EASY: {
+    name: 'Bot Tập Sự',
+    baseDamage: 75,
+    reactionMs: 4200,
+    accuracy: 0.6,
+    minRatio: 0.5,
+    maxRatio: 0.85,
+    acc: 0.6
+  },
+  MEDIUM: {
+    name: 'Bot Thành Thạo',
+    baseDamage: 105,
+    reactionMs: 2800,
+    accuracy: 0.8,
+    minRatio: 0.28,
+    maxRatio: 0.55,
+    acc: 0.8
+  },
+  HARD: {
+    name: 'Bot Cao Thủ',
+    baseDamage: 140,
+    reactionMs: 1700,
+    accuracy: 0.92,
+    minRatio: 0.14,
+    maxRatio: 0.32,
+    acc: 0.92
+  }
 };
 
-// Sửa chủ đề mặc định tại đây khi cần đổi bằng code (hoặc thêm key mới vào EVENT_THEMES)
 export const ACTIVE_EVENT_THEME = 'noel';
 
 export const EVENT_THEMES = {
@@ -17,10 +40,13 @@ export const EVENT_THEMES = {
 export const USER_VOCAB_STORAGE_KEY = 'dino_vocab_user_data_v1';
 
 export const state = {
-  gameMode: 'PVE', // 'PVE' | 'PVP'
+  gameMode: 'PVE', // 'PVE' | 'PVP' | 'GRAMMAR_RACE'
   eventTheme: ACTIVE_EVENT_THEME,
   matchSessionId: 0,
   matchActive: false,
+  playerName: 'Bạn (Player)',
+  vocabList: [],
+  selectedVocab: [],
   activeStudyList: [],
   questionQueue: [],
   currentDifficulty: 'MEDIUM',
@@ -31,9 +57,9 @@ export const state = {
   roundDuration: 10,
 
   audio: {
-    voiceVolume: 1.0,   // 0.0 -> 1.0
+    voiceVolume: 1.0,
     voiceMuted: false,
-    musicVolume: 0.35,  // 0.0 -> 1.0
+    musicVolume: 0.35,
     musicEnabled: true
   },
 
@@ -53,12 +79,16 @@ export const state = {
   pvp: {
     socket: null,
     roomCode: '',
-    role: '', // 'HOST' | 'GUEST'
+    role: '',
     myIndex: 0,
     opponentName: 'Đối thủ',
     intentionalLeave: false
   }
 };
+
+export function getBotConfig(levelKey = state.currentDifficulty) {
+  return BOT_LEVELS[levelKey] || BOT_LEVELS.MEDIUM;
+}
 
 export function clearActiveTimers() {
   if (state.timerInterval !== null) {
@@ -95,21 +125,32 @@ export function showOnlyScreen(screenId) {
     bumpMatchSession();
   }
   clearActiveTimers();
-  ['mode-screen', 'pvp-placeholder-screen', 'lobby-screen', 'combat-screen', 'gameover-screen'].forEach(id => {
+  [
+    'mode-screen',
+    'pvp-placeholder-screen',
+    'lobby-screen',
+    'combat-screen',
+    'gameover-screen',
+    'dino-race-screen'
+  ].forEach((id) => {
     const el = document.getElementById(id);
     if (el) el.classList.toggle('hidden', id !== screenId);
   });
 }
 
 export function calculateBalancedHp(wordCount) {
-  return Math.max(600, Math.round((wordCount * 120) / 50) * 50);
+  return Math.max(600, Math.min(2000, Math.round((wordCount * 120) / 50) * 50));
 }
 
 export function saveVocabSnapshot(vocabList) {
   try {
+    const listToSave = Array.isArray(vocabList) ? vocabList : state.vocabList;
     const payload = {
-      deckName: document.getElementById('deck-name')?.textContent || `Bộ mẫu Anh - Nhật (${vocabList.length} từ)`,
-      vocabList,
+      deckName:
+        document.getElementById('deck-name')?.textContent ||
+        `Bộ mẫu Anh - Nhật (${listToSave.length} từ)`,
+      playerName: state.playerName,
+      vocabList: listToSave,
       settings: {
         hpMode: state.hpMode,
         roundMode: state.roundMode,
@@ -128,11 +169,15 @@ export function saveVocabSnapshot(vocabList) {
 export function loadVocabSnapshot(defaultList) {
   try {
     const raw = localStorage.getItem(USER_VOCAB_STORAGE_KEY);
-    if (!raw) return defaultList.map(item => ({ ...item }));
+    if (!raw) return defaultList.map((item) => ({ ...item }));
     const saved = JSON.parse(raw);
 
     if (saved.deckName && document.getElementById('deck-name')) {
       document.getElementById('deck-name').textContent = saved.deckName;
+    }
+
+    if (typeof saved.playerName === 'string' && saved.playerName.trim()) {
+      state.playerName = saved.playerName.trim();
     }
 
     state.eventTheme = EVENT_THEMES[ACTIVE_EVENT_THEME] ? ACTIVE_EVENT_THEME : 'noel';
@@ -157,19 +202,21 @@ export function loadVocabSnapshot(defaultList) {
       }
       if (saved.settings.currentDifficulty) {
         state.currentDifficulty = saved.settings.currentDifficulty;
-        document.querySelectorAll('.diff-btn').forEach(btn => {
+        document.querySelectorAll('.diff-btn').forEach((btn) => {
           btn.classList.toggle('active', btn.dataset.level === state.currentDifficulty);
         });
       }
       if (saved.settings.audio) {
         state.audio = {
-          voiceVolume: typeof saved.settings.audio.voiceVolume === 'number'
-            ? Math.min(1, Math.max(0, saved.settings.audio.voiceVolume))
-            : 1.0,
+          voiceVolume:
+            typeof saved.settings.audio.voiceVolume === 'number'
+              ? Math.min(1, Math.max(0, saved.settings.audio.voiceVolume))
+              : 1.0,
           voiceMuted: Boolean(saved.settings.audio.voiceMuted),
-          musicVolume: typeof saved.settings.audio.musicVolume === 'number'
-            ? Math.min(1, Math.max(0, saved.settings.audio.musicVolume))
-            : 0.35,
+          musicVolume:
+            typeof saved.settings.audio.musicVolume === 'number'
+              ? Math.min(1, Math.max(0, saved.settings.audio.musicVolume))
+              : 0.35,
           musicEnabled: saved.settings.audio.musicEnabled !== false
         };
       }
@@ -181,5 +228,5 @@ export function loadVocabSnapshot(defaultList) {
   } catch (err) {
     console.warn('Không thể tải dữ liệu từ vựng đã lưu:', err);
   }
-  return defaultList.map(item => ({ ...item }));
+  return defaultList.map((item) => ({ ...item }));
 }
