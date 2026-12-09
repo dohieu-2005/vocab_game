@@ -146,19 +146,16 @@ function refillVocabQueue(pool) {
 function takeNextTargetFromPool(pool) {
   if (!Array.isArray(pool) || pool.length === 0) return null;
   if (vocabQueue.length === 0) {
-    refillVocabQueue(pool);
+    return null;
   }
-  let target = vocabQueue.shift();
-  if (target && target.word === lastTargetWord && vocabQueue.length > 0) {
-    vocabQueue.push(target);
-    target = vocabQueue.shift();
-  }
+  const target = vocabQueue.shift();
   lastTargetWord = target ? target.word : '';
   return target;
 }
 
 function buildQuestionFromPool(pool) {
   const target = takeNextTargetFromPool(pool);
+  if (!target) return null;
   const distractors = shuffleArray(pool.filter((item) => item !== target)).slice(0, 3);
   const optionItems = shuffleArray([target, ...distractors]);
   const correctIndex = optionItems.findIndex((item) => item === target);
@@ -182,28 +179,42 @@ function applyDamage(attacker, rawDamage, isUlt = false) {
   updateCombatBars();
 }
 
-function checkBattleEnd() {
-  if (state.player.hp <= 0 || state.bot.hp <= 0) {
-    finishCombat(state.bot.hp <= 0 && state.player.hp > 0 ? 'WIN' : 'LOSE');
-    return true;
+function finalizeMatchByRemainingHp() {
+  if (state.player.hp > state.bot.hp) {
+    finishCombat('WIN');
+  } else if (state.bot.hp > state.player.hp) {
+    finishCombat('LOSE');
+  } else {
+    finishCombat('DRAW');
   }
-  if (state.computedMaxRounds > 0 && state.round > state.computedMaxRounds) {
-    if (state.player.hp > state.bot.hp) finishCombat('WIN');
-    else if (state.bot.hp > state.player.hp) finishCombat('LOSE');
-    else finishCombat('DRAW');
-    return true;
-  }
-  return false;
 }
 
-function scheduleNextRound(sessionId, delayMs = 1350) {
+export function checkBattleEnd() {
+  const totalRounds = Math.max(1, Number(state.computedMaxRounds) || state.activeStudyList.length || 1);
+  const finishedAllWords =
+    state.round >= totalRounds && state.roundResolved && vocabQueue.length === 0;
+
+  if (!finishedAllWords) {
+    return false;
+  }
+
+  finalizeMatchByRemainingHp();
+  return true;
+}
+
+export function scheduleNextRound(sessionId, delayMs = 1350) {
   if (state.nextRoundTimeout !== null) {
     clearTimeout(state.nextRoundTimeout);
     state.nextRoundTimeout = null;
   }
+  const totalRounds = Math.max(1, Number(state.computedMaxRounds) || state.activeStudyList.length || 1);
+
   state.nextRoundTimeout = setTimeout(() => {
     if (!state.matchActive || sessionId !== state.matchSessionId) return;
-    if (checkBattleEnd()) return;
+    if (state.round >= totalRounds || vocabQueue.length === 0) {
+      checkBattleEnd();
+      return;
+    }
     state.round += 1;
     startRound(sessionId);
   }, delayMs);
@@ -211,9 +222,9 @@ function scheduleNextRound(sessionId, delayMs = 1350) {
 
 function triggerBotAttackIfReady() {
   const botCfg = getBotConfig();
-  if (state.bot.mana >= 100 && !checkBattleEnd()) {
+  if (state.bot.mana >= 100) {
     state.bot.mana = 0;
-    const ultDmg = Math.round(botCfg.baseDamage * 1.45);
+    const ultDmg = Math.max(25, Math.round(botCfg.baseDamage * 1.1));
     applyDamage('bot', ultDmg, true);
     playSfx('ult');
     const els = getCombatEls();
@@ -231,7 +242,7 @@ function recordWrongWord(wordObj) {
   }
 }
 
-function handlePlayerOptionClick(idx) {
+export function handlePlayerOptionClick(idx) {
   const sessionId = state.matchSessionId;
   if (!state.matchActive || state.roundResolved || !state.currentQuestion) return;
   state.roundResolved = true;
@@ -263,7 +274,7 @@ function handlePlayerOptionClick(idx) {
     let ultText = '';
     if (state.player.mana >= 100) {
       state.player.mana = 0;
-      const ultDmg = Math.round(dmg * 1.35);
+      const ultDmg = Math.max(25, Math.round(dmg * 0.65));
       applyDamage('player', ultDmg, true);
       playSfx('ult');
       ultText = ` + TUYỆT KỸ ${ultDmg} sát thương!`;
@@ -290,12 +301,10 @@ function handlePlayerOptionClick(idx) {
   }
 
   updateCombatBars();
-  if (!checkBattleEnd()) {
-    scheduleNextRound(sessionId, 1400);
-  }
+  scheduleNextRound(sessionId, 1400);
 }
 
-function handleRoundTimeout(sessionId) {
+export function handleRoundTimeout(sessionId) {
   if (!state.matchActive || sessionId !== state.matchSessionId) return;
   if (state.roundResolved || !state.currentQuestion) return;
   state.roundResolved = true;
@@ -325,9 +334,7 @@ function handleRoundTimeout(sessionId) {
   }
 
   updateCombatBars();
-  if (!checkBattleEnd()) {
-    scheduleNextRound(sessionId, 1400);
-  }
+  scheduleNextRound(sessionId, 1400);
 }
 
 function startRound(sessionId = state.matchSessionId) {
@@ -344,12 +351,14 @@ function startRound(sessionId = state.matchSessionId) {
       : state.vocabList;
 
   state.currentQuestion = buildQuestionFromPool(pool);
+  if (!state.currentQuestion) {
+    state.roundResolved = true;
+    checkBattleEnd();
+    return;
+  }
 
   if (els.roundBadge) {
-    els.roundBadge.textContent =
-      state.computedMaxRounds > 0
-        ? `HIỆP ${state.round}/${state.computedMaxRounds}`
-        : `HIỆP ${state.round}`;
+    els.roundBadge.textContent = `HIỆP ${state.round}/${state.computedMaxRounds}`;
   }
   if (els.wordMain) els.wordMain.textContent = state.currentQuestion.target.word;
   if (els.wordReading) els.wordReading.textContent = state.currentQuestion.target.reading || '';
@@ -445,8 +454,7 @@ export function startCombatMatch() {
   state.player = { hp: baseHp, maxHp: baseHp, mana: 0, combo: 0 };
   state.bot = { hp: baseHp, maxHp: baseHp, mana: 0, combo: 0 };
   state.round = 1;
-  state.computedMaxRounds =
-    state.roundMode === 'AUTO' ? selectedPool.length : Math.max(0, Number(state.roundMode) || 0);
+  state.computedMaxRounds = selectedPool.length;
   state.wrongWords = [];
   state.matchActive = true;
   lastTargetWord = '';
@@ -456,7 +464,7 @@ export function startCombatMatch() {
   if (els.playerDisplayName) els.playerDisplayName.textContent = state.playerName || 'Bạn (Player)';
   if (els.botName) els.botName.textContent = botCfg.name;
   if (els.battleLog) {
-    els.battleLog.textContent = 'Trận đấu bắt đầu! Chọn nghĩa đúng nhanh nhất để tấn công!';
+    els.battleLog.textContent = `Trận đấu bắt đầu! Ôn đủ ${selectedPool.length} từ đã chọn để phân định thắng thua!`;
   }
 
   updateCombatBars();
@@ -485,18 +493,24 @@ export function finishCombat(outcome, customReason = '') {
     playSfx('win');
     if (titleEl) titleEl.textContent = '🏆 CHIẾN THẮNG RỰC RỠ!';
     if (descEl) {
-      descEl.textContent = customReason || `Bạn đã hạ gục ${opponentLabel} sau ${state.round} hiệp!`;
+      descEl.textContent =
+        customReason ||
+        `Bạn đã hoàn thành ${state.computedMaxRounds} từ và còn nhiều HP hơn ${opponentLabel}!`;
     }
   } else if (outcome === 'DRAW') {
     if (titleEl) titleEl.textContent = '🤝 HOÀ NHAU KỊCH TÍNH!';
     if (descEl) {
-      descEl.textContent = customReason || 'Hai bên cân sức sau toàn bộ số hiệp quy định.';
+      descEl.textContent =
+        customReason ||
+        `Sau ${state.computedMaxRounds} từ đã chọn, hai bên có HP còn lại bằng nhau.`;
     }
   } else {
     playSfx('lose');
-    if (titleEl) titleEl.textContent = '💥 BẠN ĐÃ GỤC NGÃ!';
+    if (titleEl) titleEl.textContent = '💥 BẠN ĐÃ THUA TRẬN!';
     if (descEl) {
-      descEl.textContent = customReason || `${opponentLabel} đã chiếm ưu thế. Hãy ôn lại các từ sai nhé!`;
+      descEl.textContent =
+        customReason ||
+        `Sau ${state.computedMaxRounds} từ đã chọn, ${opponentLabel} có HP còn lại cao hơn. Hãy ôn lại các từ sai nhé!`;
     }
   }
 
