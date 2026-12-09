@@ -6,10 +6,12 @@ import {
   bumpMatchSession,
   clearActiveTimers
 } from '../core/gameState.js';
+import { getVocabList } from '../vocabulary/vocabManager.js';
 import { playSfx, syncMusicPlayback, exitMatchToHome } from '../ui/uiController.js';
 
 let roundDurationMs = 10000;
 let lastTargetWord = '';
+let vocabQueue = [];
 
 function getCombatEls() {
   return {
@@ -137,12 +139,26 @@ function shuffleArray(arr) {
   return copy;
 }
 
-function buildQuestionFromPool(pool) {
-  const candidates = pool.length > 1 ? pool.filter((item) => item.word !== lastTargetWord) : pool;
-  const sourcePool = candidates.length > 0 ? candidates : pool;
-  const target = sourcePool[Math.floor(Math.random() * sourcePool.length)];
-  lastTargetWord = target.word;
+function refillVocabQueue(pool) {
+  vocabQueue = shuffleArray(Array.isArray(pool) ? pool : []);
+}
 
+function takeNextTargetFromPool(pool) {
+  if (!Array.isArray(pool) || pool.length === 0) return null;
+  if (vocabQueue.length === 0) {
+    refillVocabQueue(pool);
+  }
+  let target = vocabQueue.shift();
+  if (target && target.word === lastTargetWord && vocabQueue.length > 0) {
+    vocabQueue.push(target);
+    target = vocabQueue.shift();
+  }
+  lastTargetWord = target ? target.word : '';
+  return target;
+}
+
+function buildQuestionFromPool(pool) {
+  const target = takeNextTargetFromPool(pool);
   const distractors = shuffleArray(pool.filter((item) => item !== target)).slice(0, 3);
   const optionItems = shuffleArray([target, ...distractors]);
   const correctIndex = optionItems.findIndex((item) => item === target);
@@ -197,7 +213,7 @@ function triggerBotAttackIfReady() {
   const botCfg = getBotConfig();
   if (state.bot.mana >= 100 && !checkBattleEnd()) {
     state.bot.mana = 0;
-    const ultDmg = Math.round(botCfg.baseDamage * 1.85);
+    const ultDmg = Math.round(botCfg.baseDamage * 1.45);
     applyDamage('bot', ultDmg, true);
     playSfx('ult');
     const els = getCombatEls();
@@ -237,17 +253,17 @@ function handlePlayerOptionClick(idx) {
     state.player.combo += 1;
     state.bot.combo = 0;
     const elapsed = performance.now() - state.roundStartTime;
-    const speedBonus = Math.max(0.8, 1.35 - (elapsed / Math.max(1, roundDurationMs)) * 0.45);
-    const comboMult = 1 + Math.min(0.6, (state.player.combo - 1) * 0.1);
-    const dmg = Math.round(95 * speedBonus * comboMult);
+    const speedBonus = Math.max(0.85, 1.12 - (elapsed / Math.max(1, roundDurationMs)) * 0.22);
+    const comboMult = 1 + Math.min(0.25, (state.player.combo - 1) * 0.04);
+    const dmg = Math.round(50 * speedBonus * comboMult);
 
-    state.player.mana = Math.min(100, state.player.mana + 35);
+    state.player.mana = Math.min(100, state.player.mana + 20);
     applyDamage('player', dmg, false);
 
     let ultText = '';
     if (state.player.mana >= 100) {
       state.player.mana = 0;
-      const ultDmg = Math.round(dmg * 1.65);
+      const ultDmg = Math.round(dmg * 1.35);
       applyDamage('player', ultDmg, true);
       playSfx('ult');
       ultText = ` + TUYỆT KỸ ${ultDmg} sát thương!`;
@@ -264,7 +280,7 @@ function handlePlayerOptionClick(idx) {
     recordWrongWord(state.currentQuestion.target);
 
     const botCfg = getBotConfig();
-    state.bot.mana = Math.min(100, state.bot.mana + 30);
+    state.bot.mana = Math.min(100, state.bot.mana + 25);
     applyDamage('bot', botCfg.baseDamage, false);
     triggerBotAttackIfReady();
 
@@ -300,7 +316,7 @@ function handleRoundTimeout(sessionId) {
   recordWrongWord(state.currentQuestion.target);
 
   const botCfg = getBotConfig();
-  state.bot.mana = Math.min(100, state.bot.mana + 30);
+  state.bot.mana = Math.min(100, state.bot.mana + 25);
   applyDamage('bot', botCfg.baseDamage, false);
   triggerBotAttackIfReady();
 
@@ -380,8 +396,8 @@ function startRound(sessionId = state.matchSessionId) {
     if (state.roundResolved || !state.currentQuestion) return;
     if (Math.random() < botCfg.accuracy) {
       state.bot.combo += 1;
-      state.bot.mana = Math.min(100, state.bot.mana + 25);
-      applyDamage('bot', Math.round(botCfg.baseDamage * 0.75), false);
+      state.bot.mana = Math.min(100, state.bot.mana + 20);
+      applyDamage('bot', Math.round(botCfg.baseDamage * 0.65), false);
       triggerBotAttackIfReady();
       if (els.battleLog && !state.roundResolved) {
         els.battleLog.textContent = `${botCfg.name} trả lời nhanh và gây sát thương!`;
@@ -391,19 +407,38 @@ function startRound(sessionId = state.matchSessionId) {
 }
 
 export function startCombatMatch() {
-  const pool =
-    state.selectedVocab.length >= 4
-      ? state.selectedVocab
-      : state.vocabList.length >= 4
-      ? state.vocabList
-      : [];
-  if (pool.length < 4) return;
+  const fullList = getVocabList();
+  const selectedPool = Array.isArray(fullList)
+    ? fullList.filter((item) => item && item.selected)
+    : [];
 
-  state.activeStudyList = [...pool];
+  if (Array.isArray(fullList) && fullList.length > 0) {
+    state.vocabList = fullList;
+  }
+  state.selectedVocab = selectedPool;
+
+  const els = getCombatEls();
+  if (selectedPool.length < 4) {
+    const guideMsg = `Bạn đang chọn ${selectedPool.length}/4 từ vựng. Hãy chọn ít nhất 4 từ để bắt đầu trận đấu!`;
+    const warningEl = document.getElementById('vocab-warning');
+    if (warningEl) {
+      warningEl.classList.remove('hidden');
+      const span = warningEl.querySelector('span');
+      if (span) span.textContent = guideMsg;
+    }
+    const previewEl = document.getElementById('hp-preview-text');
+    if (previewEl) previewEl.textContent = guideMsg;
+    if (els.battleLog) els.battleLog.textContent = guideMsg;
+    return;
+  }
+
+  state.activeStudyList = [...selectedPool];
+  refillVocabQueue(state.activeStudyList);
+
   const botCfg = getBotConfig();
   const baseHp =
     state.hpMode === 'AUTO'
-      ? calculateBalancedHp(pool.length)
+      ? calculateBalancedHp(selectedPool.length)
       : Number(state.hpMode) || 1000;
 
   state.computedMaxHp = baseHp;
@@ -411,14 +446,13 @@ export function startCombatMatch() {
   state.bot = { hp: baseHp, maxHp: baseHp, mana: 0, combo: 0 };
   state.round = 1;
   state.computedMaxRounds =
-    state.roundMode === 'AUTO' ? pool.length : Math.max(0, Number(state.roundMode) || 0);
+    state.roundMode === 'AUTO' ? selectedPool.length : Math.max(0, Number(state.roundMode) || 0);
   state.wrongWords = [];
   state.matchActive = true;
   lastTargetWord = '';
 
   const sessionId = bumpMatchSession();
 
-  const els = getCombatEls();
   if (els.playerDisplayName) els.playerDisplayName.textContent = state.playerName || 'Bạn (Player)';
   if (els.botName) els.botName.textContent = botCfg.name;
   if (els.battleLog) {

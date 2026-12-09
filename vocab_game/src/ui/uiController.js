@@ -50,7 +50,7 @@ export function applyEventThemeAssets() {
   root.style.setProperty('--img-btn-diff', 'none');
   root.style.setProperty('--img-btn-diff-active', 'none');
 
-  document.querySelectorAll('img[data-theme-img]').forEach(img => {
+  document.querySelectorAll('img[data-theme-img]').forEach((img) => {
     const fileName = img.getAttribute('data-theme-img');
     if (!fileName) return;
     const themeSpecificArt = fileName === 'pve.png' || fileName === 'pvp.png';
@@ -328,12 +328,12 @@ function pickBestVoice(candidates) {
   const voices = cachedVoices.length ? cachedVoices : refreshSpeechVoices();
   if (!voices.length) return null;
 
-  const normalizedCandidates = candidates.map(c => c.toLowerCase().replace('_', '-'));
+  const normalizedCandidates = candidates.map((c) => c.toLowerCase().replace('_', '-'));
 
   for (const cand of normalizedCandidates) {
-    const exactMatches = voices.filter(v => (v.lang || '').toLowerCase().replace('_', '-') === cand);
+    const exactMatches = voices.filter((v) => (v.lang || '').toLowerCase().replace('_', '-') === cand);
     if (exactMatches.length) {
-      const preferred = exactMatches.find(v =>
+      const preferred = exactMatches.find((v) =>
         /google|natural|neural|microsoft|kyoko|otoya|samantha|aria/i.test(v.name)
       );
       return preferred || exactMatches[0];
@@ -342,9 +342,9 @@ function pickBestVoice(candidates) {
 
   for (const cand of normalizedCandidates) {
     const prefix = cand.split('-')[0];
-    const prefixMatches = voices.filter(v => (v.lang || '').toLowerCase().startsWith(prefix));
+    const prefixMatches = voices.filter((v) => (v.lang || '').toLowerCase().startsWith(prefix));
     if (prefixMatches.length) {
-      const preferred = prefixMatches.find(v => /google|natural|neural|microsoft/i.test(v.name));
+      const preferred = prefixMatches.find((v) => /google|natural|neural|microsoft/i.test(v.name));
       return preferred || prefixMatches[0];
     }
   }
@@ -500,7 +500,7 @@ export function handlePlayAgain() {
   syncMusicPlayback();
 
   if (state.gameMode === 'PVP') {
-    const selectedVocab = getVocabList().filter(w => w.selected);
+    const selectedVocab = getVocabList().filter((w) => w.selected);
     const pool = selectedVocab.length >= 4 ? selectedVocab : state.activeStudyList;
     const maxHp = state.hpMode === 'AUTO'
       ? calculateBalancedHp(pool.length)
@@ -525,6 +525,23 @@ export function handlePlayAgain() {
   }
 
   startPveMatch();
+}
+
+function showLobbyVocabGuide(message) {
+  const warningEl = document.getElementById('vocab-warning');
+  if (warningEl) {
+    warningEl.classList.remove('hidden');
+    const span = warningEl.querySelector('span');
+    if (span) {
+      span.textContent = message;
+    } else {
+      warningEl.textContent = message;
+    }
+  }
+  const previewEl = document.getElementById('hp-preview-text');
+  if (previewEl) {
+    previewEl.textContent = message;
+  }
 }
 
 export function initUiEvents() {
@@ -634,6 +651,46 @@ export function initUiEvents() {
     showOnlyScreen('pvp-placeholder-screen');
   });
 
+  document.getElementById('start-btn')?.addEventListener('click', () => {
+    const fullList = getVocabList();
+    const selectedVocab = Array.isArray(fullList)
+      ? fullList.filter((item) => item && item.selected)
+      : [];
+
+    if (selectedVocab.length < 4) {
+      showLobbyVocabGuide(
+        `Cần chọn ít nhất 4 từ vựng (hiện mới chọn ${selectedVocab.length} từ). Hãy tick chọn thêm từ hoặc bấm "Chọn tất cả" / "Khôi phục mẫu".`
+      );
+      return;
+    }
+
+    if (state.gameMode === 'PVP') {
+      const maxHp = state.hpMode === 'AUTO'
+        ? calculateBalancedHp(selectedVocab.length)
+        : parseInt(state.hpMode, 10);
+      const maxRounds = state.roundMode === 'AUTO'
+        ? selectedVocab.length
+        : parseInt(state.roundMode, 10);
+
+      sendPvpMessage({
+        type: 'START_MATCH',
+        roomCode: state.pvp.roomCode,
+        vocabList: selectedVocab,
+        roundDuration: state.roundDuration,
+        maxHp,
+        maxRounds
+      });
+
+      const logEl = document.getElementById('battle-log');
+      if (logEl) logEl.textContent = 'Đang khởi tạo trận đấu PvP...';
+      showOnlyScreen('combat-screen');
+      return;
+    }
+
+    state.gameMode = 'PVE';
+    startPveMatch();
+  });
+
   document.getElementById('pvp-back-btn')?.addEventListener('click', exitMatchToHome);
   document.getElementById('back-to-mode-btn')?.addEventListener('click', exitMatchToHome);
 
@@ -667,9 +724,9 @@ export function initUiEvents() {
     saveVocabSnapshot(getVocabList());
   });
 
-  document.querySelectorAll('.diff-btn').forEach(btn => {
+  document.querySelectorAll('.diff-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
-      document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.diff-btn').forEach((b) => b.classList.remove('active'));
       btn.classList.add('active');
       state.currentDifficulty = btn.dataset.level;
       saveVocabSnapshot(getVocabList());

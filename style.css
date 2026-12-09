@@ -387,10 +387,10 @@ input::placeholder {
   height: 9%;
   padding: 0 6px;
   z-index: 3;
-  display: flex;
+  display: center;
   align-items: center;
   justify-content: center;
-  font-size: clamp(0.75rem, 1.3vw, 0.95rem);
+  font-size: 1rem;
   font-weight: 700;
   line-height: 1.18;
   color: #ffffff;
@@ -1715,7 +1715,7 @@ input::placeholder {
 
   .mode-desc {
     width: 56%;
-    font-size: 0.58rem;
+    font-size: 5rem;
     line-height: 1.1;
   }
 
