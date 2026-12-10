@@ -1,4 +1,4 @@
-import { loadVocabSnapshot } from './core/gameState.js';
+import { initializeModeMenu, loadVocabSnapshot } from './core/gameState.js';
 import {
   DEFAULT_SAMPLE_VOCAB,
   setVocabList,
@@ -11,6 +11,7 @@ import { initPvpEvents } from './multiplayer/pvpClient.js';
 import { initDinoRaceEvents } from './dinoRace/dinoRaceEngine.js';
 
 document.addEventListener('DOMContentLoaded', () => {
+  initializeModeMenu();
   const initialVocab = loadVocabSnapshot(DEFAULT_SAMPLE_VOCAB);
   setVocabList(initialVocab);
   renderVocabSelector();
@@ -20,4 +21,14 @@ document.addEventListener('DOMContentLoaded', () => {
   initCombatEvents();
   initPvpEvents();
   initDinoRaceEvents();
+
+  import('./speaking/speakingEngine.js')
+    .then((mod) => {
+      if (typeof mod.initSpeakingEvents === 'function') {
+        mod.initSpeakingEvents();
+      }
+    })
+    .catch((err) => {
+      console.warn('Không thể tải module Luyện nói (các chế độ khác vẫn hoạt động):', err);
+    });
 });

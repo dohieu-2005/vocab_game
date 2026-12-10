@@ -60,13 +60,16 @@ export function renderVocabSelector() {
 
   vocabList.forEach(item => {
     const row = document.createElement('div');
-    row.className = 'vocab-item-row';
+    row.className = `vocab-item-row ${item.selected ? 'selected' : ''}`;
+    row.title = `${item.word}${item.reading ? ` (${item.reading})` : ''} — ${item.meaning}`;
 
     const checkbox = document.createElement('input');
     checkbox.type = 'checkbox';
     checkbox.checked = Boolean(item.selected);
+    checkbox.setAttribute('aria-label', `Chọn từ ${item.word}`);
     checkbox.addEventListener('change', () => {
       item.selected = checkbox.checked;
+      row.classList.toggle('selected', item.selected);
       updateSelectedCount();
       saveVocabSnapshot(vocabList);
     });
@@ -74,21 +77,34 @@ export function renderVocabSelector() {
     const textWrap = document.createElement('div');
     textWrap.className = 'vocab-item-text';
 
+    const wordLine = document.createElement('div');
+    wordLine.className = 'vocab-item-word-line';
+
     const wordSpan = document.createElement('span');
     wordSpan.className = 'vocab-item-word';
-    wordSpan.textContent = `${item.word} ${item.reading ? `(${item.reading})` : ''}`;
+    wordSpan.textContent = item.word;
+    wordLine.appendChild(wordSpan);
+
+    if (item.reading) {
+      const readingSpan = document.createElement('span');
+      readingSpan.className = 'vocab-item-reading';
+      readingSpan.textContent = item.reading;
+      wordLine.appendChild(readingSpan);
+    }
 
     const meaningSpan = document.createElement('span');
     meaningSpan.className = 'vocab-item-meaning';
     meaningSpan.textContent = item.meaning;
 
-    textWrap.appendChild(wordSpan);
+    textWrap.appendChild(wordLine);
     textWrap.appendChild(meaningSpan);
 
     const removeBtn = document.createElement('button');
     removeBtn.type = 'button';
     removeBtn.className = 'remove-word-btn';
-    removeBtn.textContent = 'Xóa';
+    removeBtn.textContent = '✕';
+    removeBtn.title = 'Xóa từ này';
+    removeBtn.setAttribute('aria-label', `Xóa từ ${item.word}`);
     removeBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       vocabList = vocabList.filter(w => w.id !== item.id);
@@ -100,6 +116,7 @@ export function renderVocabSelector() {
       if (e.target !== checkbox && e.target !== removeBtn) {
         checkbox.checked = !checkbox.checked;
         item.selected = checkbox.checked;
+        row.classList.toggle('selected', item.selected);
         updateSelectedCount();
         saveVocabSnapshot(vocabList);
       }
@@ -114,6 +131,15 @@ export function renderVocabSelector() {
   updateSelectedCount();
 }
 
+function isHeaderRow(cols) {
+  const joined = cols.join(' ').toLowerCase();
+  const hasWordHeader =
+    /(^|\s)(word|term|front|từ|từ vựng|từ tiếng nhật|từ tiếng anh|kanji|hiragana|katakana)(\s|\(|$)/i.test(joined);
+  const hasMeaningHeader =
+    /(^|\s)(meaning|definition|back|nghĩa|nghĩa tiếng việt|tiếng việt|dịch)(\s|\(|$)/i.test(joined);
+  return hasWordHeader && hasMeaningHeader;
+}
+
 function parseRowsToVocab(rows) {
   const parsed = [];
   rows.forEach((cols, idx) => {
@@ -122,9 +148,7 @@ function parseRowsToVocab(rows) {
     const nonEmpty = cleaned.filter(Boolean);
     if (nonEmpty.length < 2) return;
 
-    const firstLower = cleaned[0].toLowerCase();
-    const secondLower = cleaned[1].toLowerCase();
-    if (idx === 0 && (firstLower === 'word' || firstLower === 'từ' || firstLower === 'vocabulary') && (secondLower === 'meaning' || secondLower === 'nghĩa')) {
+    if (idx <= 1 && isHeaderRow(nonEmpty)) {
       return;
     }
 
@@ -175,7 +199,7 @@ function parseVocabContent(text, ext) {
         meaning: String(item.meaning || item.definition || item.back || '').trim(),
         selected: item.selected !== false
       }))
-      .filter(x => x.word && x.meaning);
+      .filter(x => x.word && x.meaning && !isHeaderRow([x.word, x.meaning]));
   }
 
   const lines = text.split(/\r?\n/).filter(l => l.trim());
@@ -289,7 +313,7 @@ export function initVocabEvents() {
           if (parsed.length < 4) {
             if (fileStatus) {
               fileStatus.textContent = '❌ File .docx cần có ít nhất 4 dòng từ vựng hợp lệ (VD: Apple - Quả táo).';
-              fileStatus.style.color = '#fb7185';
+              fileStatus.style.color = '#dc2626';
             }
             return;
           }
@@ -297,7 +321,7 @@ export function initVocabEvents() {
           if (deckName) deckName.textContent = `${file.name} (${vocabList.length} từ)`;
           if (fileStatus) {
             fileStatus.textContent = `✅ Đã nạp ${vocabList.length} từ từ Word "${file.name}" (đã chọn tất cả).`;
-            fileStatus.style.color = '#34d399';
+            fileStatus.style.color = '#15803d';
           }
           renderVocabSelector();
           saveVocabSnapshot(vocabList);
@@ -305,7 +329,7 @@ export function initVocabEvents() {
           console.error(err);
           if (fileStatus) {
             fileStatus.textContent = '❌ Không đọc được file .docx. Hãy kiểm tra hoặc lưu lại dưới dạng .docx chuẩn.';
-            fileStatus.style.color = '#fb7185';
+            fileStatus.style.color = '#dc2626';
           }
         }
       };
@@ -329,7 +353,7 @@ export function initVocabEvents() {
           if (parsed.length < 4) {
             if (fileStatus) {
               fileStatus.textContent = '❌ File .doc cũ khó bóc tách trực tiếp; hãy mở Word và lưu thành .docx hoặc .csv/.xlsx.';
-              fileStatus.style.color = '#fb7185';
+              fileStatus.style.color = '#dc2626';
             }
             return;
           }
@@ -337,14 +361,14 @@ export function initVocabEvents() {
           if (deckName) deckName.textContent = `${file.name} (${vocabList.length} từ)`;
           if (fileStatus) {
             fileStatus.textContent = `✅ Đã nạp ${vocabList.length} từ từ "${file.name}" (đã chọn tất cả).`;
-            fileStatus.style.color = '#34d399';
+            fileStatus.style.color = '#15803d';
           }
           renderVocabSelector();
           saveVocabSnapshot(vocabList);
         } catch {
           if (fileStatus) {
             fileStatus.textContent = '❌ Không đọc được file .doc. Hãy lưu sang .docx hoặc .csv.';
-            fileStatus.style.color = '#fb7185';
+            fileStatus.style.color = '#dc2626';
           }
         }
       };
@@ -356,7 +380,7 @@ export function initVocabEvents() {
       if (typeof XLSX === 'undefined') {
         if (fileStatus) {
           fileStatus.textContent = '❌ Thư viện đọc Excel (SheetJS) chưa tải được. Hãy kiểm tra mạng hoặc dùng CSV/JSON/TXT.';
-          fileStatus.style.color = '#fb7185';
+          fileStatus.style.color = '#dc2626';
         }
         return;
       }
@@ -374,7 +398,7 @@ export function initVocabEvents() {
           if (parsed.length < 4) {
             if (fileStatus) {
               fileStatus.textContent = '❌ File Excel cần có ít nhất 4 dòng từ vựng hợp lệ (Từ | Cách đọc [tuỳ chọn] | Nghĩa).';
-              fileStatus.style.color = '#fb7185';
+              fileStatus.style.color = '#dc2626';
             }
             return;
           }
@@ -383,7 +407,7 @@ export function initVocabEvents() {
           if (deckName) deckName.textContent = `${file.name} (${vocabList.length} từ)`;
           if (fileStatus) {
             fileStatus.textContent = `✅ Đã nạp ${vocabList.length} từ từ Excel "${file.name}" (đã chọn tất cả).`;
-            fileStatus.style.color = '#34d399';
+            fileStatus.style.color = '#15803d';
           }
           renderVocabSelector();
           saveVocabSnapshot(vocabList);
@@ -391,7 +415,7 @@ export function initVocabEvents() {
           console.error(err);
           if (fileStatus) {
             fileStatus.textContent = '❌ Không đọc được file Excel. Vui lòng kiểm tra lại định dạng bảng.';
-            fileStatus.style.color = '#fb7185';
+            fileStatus.style.color = '#dc2626';
           }
         }
       };
@@ -406,7 +430,7 @@ export function initVocabEvents() {
         if (parsed.length < 4) {
           if (fileStatus) {
             fileStatus.textContent = '❌ File cần có ít nhất 4 từ vựng hợp lệ (Từ, Cách đọc [tuỳ chọn], Nghĩa).';
-            fileStatus.style.color = '#fb7185';
+            fileStatus.style.color = '#dc2626';
           }
           return;
         }
@@ -414,14 +438,14 @@ export function initVocabEvents() {
         if (deckName) deckName.textContent = `${file.name} (${vocabList.length} từ)`;
         if (fileStatus) {
           fileStatus.textContent = `✅ Đã nạp ${vocabList.length} từ từ "${file.name}" (đã chọn tất cả).`;
-          fileStatus.style.color = '#34d399';
+          fileStatus.style.color = '#15803d';
         }
         renderVocabSelector();
         saveVocabSnapshot(vocabList);
       } catch {
         if (fileStatus) {
           fileStatus.textContent = '❌ Lỗi đọc file. Vui lòng kiểm tra định dạng CSV / TXT / JSON / XLSX / DOCX.';
-          fileStatus.style.color = '#fb7185';
+          fileStatus.style.color = '#dc2626';
         }
       }
     };
@@ -442,7 +466,7 @@ export function initVocabEvents() {
     if (!word || !meaning) {
       if (manualAddStatus) {
         manualAddStatus.textContent = '⚠️ Vui lòng nhập đầy đủ cả Từ vựng và Nghĩa tiếng Việt.';
-        manualAddStatus.style.color = '#fb7185';
+        manualAddStatus.style.color = '#dc2626';
       }
       return;
     }
@@ -461,7 +485,7 @@ export function initVocabEvents() {
     if (deckName) deckName.textContent = `Bộ từ tùy chỉnh (${vocabList.length} từ)`;
     if (manualAddStatus) {
       manualAddStatus.textContent = `✅ Đã thêm "${word}" vào danh sách và tự động chọn tham gia trận!`;
-      manualAddStatus.style.color = '#34d399';
+      manualAddStatus.style.color = '#15803d';
     }
 
     renderVocabSelector();
@@ -486,7 +510,7 @@ export function initVocabEvents() {
     if (fileStatus) fileStatus.textContent = '';
     if (manualAddStatus) {
       manualAddStatus.textContent = '↩️ Đã khôi phục bộ từ vựng mẫu mặc định.';
-      manualAddStatus.style.color = '#7dd3fc';
+      manualAddStatus.style.color = '#1d4ed8';
     }
     renderVocabSelector();
     saveVocabSnapshot(vocabList);

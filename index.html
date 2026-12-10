@@ -61,7 +61,7 @@
       </div>
     </div>
 
-    <!-- MÀN HÌNH 0: MENU CHỌN CHẾ ĐỘ CHÍNH (TỪ VỰNG / NGỮ PHÁP) -->
+    <!-- MÀN HÌNH 0: MENU CHỌN CHẾ ĐỘ CHÍNH (TỪ VỰNG / PVP / NGỮ PHÁP / LUYỆN NÓI) -->
     <section id="mode-screen" class="screen">
       <div class="festive-banner">
         <img data-theme-img="icon-bell.png" src="./vocab_game/ảnh/icon-bell.png" alt="" class="art-icon banner-art-left" aria-hidden="true" />
@@ -71,33 +71,75 @@
       <p class="subtitle">CHỌN CHẾ ĐỘ LUYỆN TẬP</p>
 
       <div class="mode-cards-grid">
-        <button type="button" id="select-pve-btn" class="mode-card mode-pve">
+        <button type="button" id="select-pve-btn" class="mode-card mode-pve" data-mode-key="vocab">
           <div class="mode-card-inner">
             <div class="mode-heading">TỪ VỰNG</div>
+            <span class="mode-icon-badge" aria-hidden="true"></span>
             <div class="mode-art-slot">
               <img
-                data-theme-img="pve.png"
+                data-theme-img="mode-vocab.png"
+                data-fallback-img="pve.png"
                 src="./vocab_game/ảnh/noel/pve.png"
-                alt="Khủng long Từ vựng"
+                alt=""
+                aria-hidden="true"
                 class="mode-cutout-img"
               />
             </div>
-            <div class="mode-desc">Đấu từ vựng Anh PvE</div>
+            <div class="mode-desc">Đấu với máy (PvE)</div>
           </div>
         </button>
 
-        <button type="button" id="select-grammar-race-btn" class="mode-card mode-grammar">
+        <button type="button" id="select-pvp-btn" class="mode-card mode-pvp" data-mode-key="pvp">
           <div class="mode-card-inner">
-            <div class="mode-heading">NGỮ PHÁP</div>
+            <div class="mode-heading">ĐẤU PvP</div>
+            <span class="mode-icon-badge" aria-hidden="true"></span>
             <div class="mode-art-slot">
               <img
-                data-theme-img="pvp.png"
+                data-theme-img="mode-pvp.png"
+                data-fallback-img="pvp.png"
                 src="./vocab_game/ảnh/noel/pvp.png"
-                alt="Khủng long Ngữ pháp Dino Race"
+                alt=""
+                aria-hidden="true"
                 class="mode-cutout-img"
               />
             </div>
-            <div class="mode-desc">Dino Race </div>
+            <div class="mode-desc">Đấu 2 người chơi</div>
+          </div>
+        </button>
+
+        <button type="button" id="select-grammar-race-btn" class="mode-card mode-grammar" data-mode-key="grammar">
+          <div class="mode-card-inner">
+            <div class="mode-heading">NGỮ PHÁP</div>
+            <span class="mode-icon-badge" aria-hidden="true"></span>
+            <div class="mode-art-slot">
+              <img
+                data-theme-img="mode-grammar.png"
+                data-fallback-img="pvp.png"
+                src="./vocab_game/ảnh/noel/pvp.png"
+                alt=""
+                aria-hidden="true"
+                class="mode-cutout-img"
+              />
+            </div>
+            <div class="mode-desc">Đua khủng long</div>
+          </div>
+        </button>
+
+        <button type="button" id="select-speaking-btn" class="mode-card mode-speaking" data-mode-key="speaking">
+          <div class="mode-card-inner">
+            <div class="mode-heading">LUYỆN NÓI</div>
+            <span class="mode-icon-badge" aria-hidden="true"></span>
+            <div class="mode-art-slot">
+              <img
+                data-theme-img="mode-speaking.png"
+                data-fallback-img="pve.png"
+                src="./vocab_game/ảnh/noel/pve.png"
+                alt=""
+                aria-hidden="true"
+                class="mode-cutout-img"
+              />
+            </div>
+            <div class="mode-desc">Luyện đọc JP / EN</div>
           </div>
         </button>
       </div>
@@ -105,7 +147,7 @@
       <div class="mode-footer-bar">
         <div class="mode-hint">
           <img data-theme-img="icon-dino-mini.png" src="./vocab_game/ảnh/icon-dino-mini.png" alt="" class="art-icon art-icon-sm" aria-hidden="true" />
-          <span>Chế độ hiện tại: <strong id="selected-mode-label">Từ vựng (PvE)</strong></span>
+          <span>Lần chơi gần nhất: <strong id="selected-mode-label" aria-live="polite">Chạm vào một thẻ để bắt đầu</strong></span>
         </div>
       </div>
     </section>
@@ -122,8 +164,8 @@
         <img data-theme-img="pvp.png" src="./vocab_game/ảnh/noel/pvp.png" alt="Đấu trường PvP" class="pvp-art-banner" />
         <h3>Sảnh Phòng &amp; Mã Phòng PvP</h3>
         <p>
-          Nhập tên, địa chỉ WebSocket server và tạo/nhập mã phòng để kết nối 2 người chơi.
-          Nhớ chọn ít nhất 4 từ vựng ở sảnh Từ vựng trước khi bắt đầu trận.
+          Nhập tên hiển thị, địa chỉ WebSocket server đang chạy và tạo hoặc nhập mã phòng để ghép đôi 2 người chơi.
+          Cần chọn ít nhất 4 từ vựng ở sảnh Từ vựng trước khi vào trận.
         </p>
 
         <div class="manual-add-form" style="width: 100%; max-width: 640px;">
@@ -155,9 +197,11 @@
           <button type="button" id="pvp-start-match-btn" class="mini-btn hidden">Bắt đầu trận PvP</button>
         </div>
 
-        <div id="pvp-room-status" class="status-text"></div>
+        <div id="pvp-room-status" class="status-text">
+          Chưa vào phòng. Hãy khởi động máy chủ WebSocket (mặc định ws://localhost:8080) rồi bấm "Tạo phòng mới" hoặc "Vào phòng".
+        </div>
         <div id="pvp-server-slot" class="pvp-server-slot" data-pvp-ready="false">
-          Chưa kết nối máy chủ phòng đấu WebSocket.
+          Trạng thái máy chủ WebSocket: Chưa kết nối. (Chế độ PvP yêu cầu WebSocket server hoạt động để đồng bộ phòng đấu giữa 2 người chơi).
         </div>
       </div>
 
@@ -603,6 +647,106 @@
         </div>
       </div>
     </section>
+
+    <!-- MÀN HÌNH 5: CHẾ ĐỘ LUYỆN NÓI -->
+    <section id="speaking-screen" class="screen hidden">
+      <div class="lobby-hero-header">
+        <div class="festive-banner">
+          <img data-theme-img="icon-bell.png" src="./vocab_game/ảnh/icon-bell.png" alt="" class="art-icon banner-art-left" aria-hidden="true" />
+          <h1 class="title">LUYỆN NÓI • TRANH JPD113 &amp; PHÁT ÂM</h1>
+          <img data-theme-img="icon-bell.png" src="./vocab_game/ảnh/icon-bell.png" alt="" class="art-icon banner-art-right" aria-hidden="true" />
+        </div>
+
+        <div class="dr-sub-toolbar">
+          <span id="sp-progress-badge" class="badge">CÂU 1 / 14</span>
+          <select id="sp-source-select" class="custom-select" style="width: auto; min-width: 245px;">
+            <option value="jpd113_pictures" selected>Luyện theo tranh JPD113 (Trang 02–11)</option>
+            <option value="sample">Mẫu giao tiếp Nhật - Anh</option>
+            <option value="vocab">Lấy từ bộ Từ vựng hiện tại</option>
+          </select>
+          <button type="button" id="sp-btn-back-menu" class="mini-btn">← Menu chính</button>
+        </div>
+      </div>
+
+      <!-- BỐ CỤC 2 CỘT: BÊN TRÁI ẢNH TO RÕ - BÊN PHẢI CÂU HỎI & THU ÂM -->
+      <div id="sp-workspace-grid" class="sp-workspace-grid">
+        <!-- CỘT TRÁI: KHUNG ẢNH BÀI TẬP LỚN -->
+        <div id="sp-image-wrapper" class="sp-image-wrapper">
+          <div class="sp-image-toolbar">
+            <span id="sp-level-badge" class="dr-lvl-badge dr-badge-1">Tranh JPD113 • Trang 02 (Hình 1: Thư viện)</span>
+            <button type="button" id="sp-btn-zoom-image" class="mini-btn sp-zoom-btn" title="Phóng to ảnh toàn màn hình">
+              🔍 Phóng to ảnh
+            </button>
+          </div>
+
+          <div class="sp-image-stage">
+            <img
+              id="sp-target-image"
+              class="sp-target-image"
+              src="./vocab_game/ảnh/speaking/page-02.jpg"
+              alt="Bài tập luyện nói JPD113 - Trang 02"
+              title="Bấm vào ảnh để phóng to"
+            />
+            <p id="sp-image-error" class="warning-text hidden"></p>
+          </div>
+        </div>
+
+        <!-- CỘT PHẢI: CÂU HỎI, NGHE MẪU, GHI ÂM & ĐIỀU HƯỚNG -->
+        <div class="sp-controls-column">
+          <div class="question-box dr-question-box sp-question-box">
+            <div class="dr-q-header">
+              <span class="dr-lvl-badge dr-badge-all">CÂU HỎI LUYỆN NÓI</span>
+              <button type="button" id="sp-btn-listen" class="speak-btn" title="Nghe câu hỏi mẫu">
+                <img data-theme-img="icon-voice.png" src="./vocab_game/ảnh/icon-voice.png" alt="" class="art-icon art-icon-sm" aria-hidden="true" />
+                <span>Nghe câu hỏi</span>
+              </button>
+            </div>
+
+            <div id="sp-target-phrase" class="word-text sp-phrase-text">としょかんは なんじから なんじまで ですか。</div>
+            <div id="sp-target-reading" class="reading-text">Toshokan wa nanji kara nanji made desu ka.</div>
+            <div id="sp-target-meaning" class="status-text">Thư viện mở cửa từ mấy giờ đến mấy giờ? (Gợi ý trên tranh: 7:30 AM – 6:00 PM)</div>
+
+            <div id="sp-custom-prompt-box" class="sp-custom-prompt-form">
+              <input
+                type="text"
+                id="sp-custom-prompt-input"
+                class="manual-input"
+                placeholder="Sửa hoặc nhập câu hỏi tiếng Nhật khác..."
+              />
+              <button type="button" id="sp-btn-apply-prompt" class="mini-btn">🔊 Nghe</button>
+            </div>
+          </div>
+
+          <div class="upload-box sp-mic-box">
+            <div class="vocab-selector-header">
+              <span>Nhận diện giọng nói:</span>
+              <button type="button" id="sp-btn-record" class="mini-btn">🎙️ Bắt đầu nói</button>
+            </div>
+            <p id="sp-mic-status" class="status-text">Bấm "Nghe câu hỏi" hoặc "Bắt đầu nói" để luyện tập.</p>
+            <div id="sp-transcript-text" class="battle-log">Chưa có dữ liệu giọng nói...</div>
+            <div id="sp-score-result" class="battle-log dr-feedback-box hidden"></div>
+          </div>
+
+          <div class="sp-nav-row">
+            <button type="button" id="sp-btn-prev" class="back-pill-btn">⬅️ Câu trước</button>
+            <button type="button" id="sp-btn-next" class="back-pill-btn">Câu tiếp theo ➡️</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- MODAL PHÓNG TO ẢNH BÀI TẬP JPD113 -->
+  <div id="sp-lightbox-modal" class="dr-modal hidden" role="dialog" aria-modal="true" aria-label="Xem phóng to ảnh bài tập">
+    <div class="sp-lightbox-content">
+      <div class="dr-modal-header">
+        <h3 id="sp-lightbox-title">🖼️ Xem chi tiết tranh bài tập JPD113</h3>
+        <button type="button" id="sp-btn-close-lightbox" class="audio-close-btn" aria-label="Đóng">✕</button>
+      </div>
+      <div id="sp-lightbox-body" class="sp-lightbox-body">
+        <img id="sp-lightbox-img" src="" alt="Ảnh bài tập phóng to" />
+      </div>
+    </div>
   </div>
 
   <!-- MODAL XUẤT DATA JSON CHO DINO RACE -->

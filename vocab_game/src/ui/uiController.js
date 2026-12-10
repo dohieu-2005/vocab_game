@@ -5,7 +5,8 @@ import {
   bumpMatchSession,
   showOnlyScreen,
   calculateBalancedHp,
-  saveVocabSnapshot
+  saveVocabSnapshot,
+  setSelectedMode
 } from '../core/gameState.js';
 import { getVocabList, updateHpPreview } from '../vocabulary/vocabManager.js';
 import { startPveMatch } from '../combat/combatEngine.js';
@@ -43,6 +44,8 @@ export function applyEventThemeAssets() {
   root.style.setProperty('--img-bg-main', `url("${folder}/bg-main.png")`);
   root.style.setProperty('--img-card-pve', `url("${folder}/card-pve.png")`);
   root.style.setProperty('--img-card-pvp', `url("${folder}/card-pvp.png")`);
+  root.style.setProperty('--img-card-grammar', `url("${folder}/card-pvp.png")`);
+  root.style.setProperty('--img-card-speaking', `url("${folder}/card-pve.png")`);
   root.style.setProperty('--img-btn-primary', 'none');
   root.style.setProperty('--img-btn-primary-hover', 'none');
   root.style.setProperty('--img-btn-secondary', 'none');
@@ -53,13 +56,39 @@ export function applyEventThemeAssets() {
   document.querySelectorAll('img[data-theme-img]').forEach((img) => {
     const fileName = img.getAttribute('data-theme-img');
     if (!fileName) return;
-    const themeSpecificArt = fileName === 'pve.png' || fileName === 'pvp.png';
-    const nextSrc = themeSpecificArt ? `${folder}/${fileName}` : `./vocab_game/ảnh/${fileName}`;
+    const fallbackFile = img.getAttribute('data-fallback-img') || fileName;
+    const themeSpecificArt =
+      fileName === 'pve.png' ||
+      fileName === 'pvp.png' ||
+      fileName.startsWith('mode-');
+
+    const imageCandidates = themeSpecificArt
+      ? [
+          `${folder}/${fileName}`,
+          `${folder}/${fallbackFile}`,
+          `./vocab_game/ảnh/noel/${fallbackFile}`,
+          `./vocab_game/ảnh/${fallbackFile}`
+        ]
+      : [
+          `./vocab_game/ảnh/${fileName}`,
+          `${folder}/${fallbackFile}`,
+          `./vocab_game/ảnh/${fallbackFile}`
+        ];
+
+    const uniqueCandidates = imageCandidates.filter(
+      (src, index) => Boolean(src) && imageCandidates.indexOf(src) === index
+    );
+
+    let candidateIndex = 0;
     img.onerror = () => {
-      img.onerror = null;
-      img.src = `./vocab_game/ảnh/${fileName}`;
+      candidateIndex += 1;
+      if (uniqueCandidates[candidateIndex]) {
+        img.src = uniqueCandidates[candidateIndex];
+      } else {
+        img.onerror = null;
+      }
     };
-    img.src = nextSrc;
+    img.src = uniqueCandidates[0];
   });
 
   loadSharedMusicTrack();
@@ -484,9 +513,6 @@ export function exitMatchToHome() {
   state.pvp.roomCode = '';
   state.pvp.role = '';
 
-  const modeLabel = document.getElementById('selected-mode-label');
-  if (modeLabel) modeLabel.textContent = 'Từ vựng (PvE)';
-
   showOnlyScreen('mode-screen');
 }
 
@@ -640,16 +666,23 @@ export function initUiEvents() {
 
   document.getElementById('select-pve-btn')?.addEventListener('click', () => {
     state.gameMode = 'PVE';
-    const modeLabel = document.getElementById('selected-mode-label');
-    if (modeLabel) modeLabel.textContent = 'Từ vựng (PvE)';
+    setSelectedMode('vocab');
     showOnlyScreen('lobby-screen');
   });
 
   document.getElementById('select-pvp-btn')?.addEventListener('click', () => {
-    const modeLabel = document.getElementById('selected-mode-label');
-    if (modeLabel) modeLabel.textContent = 'PvP (Phòng & Mã phòng)';
+    state.gameMode = 'PVP';
+    setSelectedMode('pvp');
     showOnlyScreen('pvp-placeholder-screen');
   });
+
+  document.getElementById('select-speaking-btn')?.addEventListener('click', () => {
+    state.gameMode = 'SPEAKING';
+    setSelectedMode('speaking');
+    showOnlyScreen('speaking-screen');
+  });
+
+  document.getElementById('sp-btn-back-menu')?.addEventListener('click', exitMatchToHome);
 
   document.getElementById('start-btn')?.addEventListener('click', () => {
     const fullList = getVocabList();

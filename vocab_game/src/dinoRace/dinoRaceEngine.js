@@ -1,6 +1,6 @@
 import { JPD113_LESSON1_QUESTIONS } from './dinoRaceData.js';
 import { initGrammarImporter } from './grammarImporter.js';
-import { state, showOnlyScreen } from '../core/gameState.js';
+import { state, showOnlyScreen, setSelectedMode } from '../core/gameState.js';
 import { syncMusicPlayback } from '../ui/uiController.js';
 
 const BUILTIN_DECK = {
@@ -356,8 +356,7 @@ function nextQuestion() {
 
 export function openGrammarRaceMode() {
   state.gameMode = 'GRAMMAR_RACE';
-  const modeLabel = document.getElementById('selected-mode-label');
-  if (modeLabel) modeLabel.textContent = 'Ngữ pháp • Dino Race';
+  setSelectedMode('grammar');
 
   renderDeckSelector();
   renderLevelSelector();
@@ -368,6 +367,7 @@ export function openGrammarRaceMode() {
 
 export function returnToMainMenu() {
   getEls().jsonModal?.classList.add('hidden');
+  state.gameMode = 'PVE';
   showSubScreen('setup');
   showOnlyScreen('mode-screen');
   syncMusicPlayback();

@@ -1,3 +1,5 @@
+export { initializeModeMenu, setSelectedMode } from '../ui/modeMenu.js';
+
 export const BOT_LEVELS = {
   EASY: {
     name: 'Bot Tập Sự',
@@ -40,7 +42,7 @@ export const EVENT_THEMES = {
 export const USER_VOCAB_STORAGE_KEY = 'dino_vocab_user_data_v1';
 
 export const state = {
-  gameMode: 'PVE', // 'PVE' | 'PVP' | 'GRAMMAR_RACE'
+  gameMode: 'PVE', // 'PVE' | 'PVP' | 'GRAMMAR_RACE' | 'SPEAKING'
   eventTheme: ACTIVE_EVENT_THEME,
   matchSessionId: 0,
   matchActive: false,
@@ -131,7 +133,8 @@ export function showOnlyScreen(screenId) {
     'lobby-screen',
     'combat-screen',
     'gameover-screen',
-    'dino-race-screen'
+    'dino-race-screen',
+    'speaking-screen'
   ].forEach((id) => {
     const el = document.getElementById(id);
     if (el) el.classList.toggle('hidden', id !== screenId);
