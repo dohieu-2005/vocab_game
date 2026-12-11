@@ -214,7 +214,7 @@ body {
   color: #991b1b;
 }
 
-/* ==================== MÀN HÌNH 0: TỰ CĂN CHỈNH KHÍT KHUNG HÌNH & CHỮ LUÔN VÀO KHUNG THẺ ==================== */
+/* ==================== MÀN HÌNH 0: MENU CHỌN CHẾ ĐỘ ==================== */
 body:has(#mode-screen:not(.hidden)) {
   padding: 0;
   align-items: stretch;
@@ -396,7 +396,6 @@ body:has(#mode-screen:not(.hidden)) .game-container {
   padding: 0;
 }
 
-/* Tiêu đề trên cùng thẻ: tự co 100% theo chiều rộng thực tế của thẻ (cqw) */
 .mode-heading {
   width: 68%;
   margin-top: 8.6%;
@@ -451,7 +450,6 @@ body:has(#mode-screen:not(.hidden)) .game-container {
   transform: translateY(-4px) scale(1.045);
 }
 
-/* Dòng mô tả đáy thẻ: luôn nằm trọn trong khung ruy-băng dưới ở mọi kích thước */
 .mode-desc {
   width: 58%;
   margin-bottom: 16%;
@@ -1989,7 +1987,7 @@ input[type="file"]::file-selector-button:hover {
   justify-content: flex-end;
 }
 
-/* ==================== CHẾ ĐỘ LUYỆN NÓI (TRANH JPD113 TO RÕ) ==================== */
+/* ==================== CHẾ ĐỘ LUYỆN NÓI (TIỀN TỐ sp-) ==================== */
 .sp-workspace-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
@@ -1997,7 +1995,77 @@ input[type="file"]::file-selector-button:hover {
   align-items: stretch;
 }
 
-.sp-workspace-grid.no-image {
+.sp-import-panel {
+  width: min(100%, 1180px);
+  margin: 0 auto 14px;
+  padding: 12px 14px;
+  border: 1px solid rgba(245, 185, 48, 0.45);
+  border-radius: 16px;
+  background: linear-gradient(135deg, rgba(12, 28, 52, 0.94), rgba(14, 43, 68, 0.92));
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.18);
+}
+
+.sp-import-row {
+  display: flex;
+  align-items: end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.sp-import-row + .sp-import-row {
+  margin-top: 10px;
+}
+
+.sp-import-row label {
+  display: grid;
+  gap: 5px;
+  color: #ffe08a;
+  font-weight: 800;
+  font-size: 0.86rem;
+}
+
+.sp-import-practice-row label {
+  flex: 1 1 150px;
+}
+
+.sp-import-panel input[type="file"] {
+  flex: 1 1 240px;
+  max-width: 100%;
+  color: #eaf4ff;
+}
+
+.sp-import-panel .custom-select {
+  width: 100%;
+  min-width: 0;
+  padding: 8px 10px;
+}
+
+.sp-file-label {
+  align-self: center;
+}
+
+.sp-import-status {
+  margin: 9px 0 0;
+  color: #b8d9ee;
+  font-size: 0.84rem;
+}
+
+.sp-import-status.is-error {
+  color: #fca5a5;
+}
+
+.sp-import-status.is-success {
+  color: #86efac;
+}
+
+.sp-import-panel button:disabled,
+.sp-import-panel select:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.sp-workspace-grid.no-image,
+.sp-workspace-grid.is-text-only {
   grid-template-columns: 1fr;
 }
 

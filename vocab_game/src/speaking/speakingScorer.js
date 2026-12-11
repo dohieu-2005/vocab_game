@@ -1,9 +1,3 @@
-/**
- * ============================================================================
- * BỘ CHẤM ĐIỂM LUYỆN TẬP TỰ ĐỘNG THEO NHÓM Ý (SEMANTIC CONCEPTS)
- * ============================================================================
- */
-
 const EQUIVALENT_READING_GROUPS = [
   ['20さい', 'はたち', 'にじゅっさい', 'にじゅうさい', '20歳'],
   ['9がつ', 'くがつ', '9月'],
@@ -52,47 +46,26 @@ export function assessTranscriptConfidence(transcript, speechConfidence = null) 
   if (!cleaned) {
     return {
       needsReview: true,
-      reason: 'Chưa có nội dung câu trả lời. Bạn hãy nói lại hoặc nhập bằng bàn phím.'
+      reason: 'Chưa có nội dung câu trả lời. Bạn hãy nói lại.'
     };
   }
-  if (cleaned.length < 2) {
+  if (cleaned.length < 1) {
     return {
       needsReview: true,
-      reason: 'Bản chép lời quá ngắn. Hãy kiểm tra và chỉnh sửa trước khi chấm.'
+      reason: 'Bản chép lời quá ngắn. Hãy thử nói lại.'
     };
   }
   if (typeof speechConfidence === 'number' && speechConfidence > 0 && speechConfidence < 0.62) {
     return {
       needsReview: true,
-      reason: `Độ rõ nhận dạng giọng nói thấp (${Math.round(speechConfidence * 100)}%). Hãy kiểm tra lại chữ trước khi chấm.`
+      reason: 'Độ rõ nhận dạng giọng nói thấp. Hãy thử nói rõ hơn.'
     };
   }
   return { needsReview: false, reason: '' };
 }
 
-function checkForbiddenPatterns(normalized, forbiddenPatterns = []) {
-  for (const rule of forbiddenPatterns) {
-    if (rule.pattern === 'self_san_suffix') {
-      const hasSelfSan =
-        /(?:わたし|ぼく|おれ).{1,12}さん(?:です|だ)?$/.test(normalized) ||
-        (normalized.endsWith('さんです') && normalized.length <= 10);
-      if (hasSelfSan) {
-        return rule.message || 'Lỗi dùng 「～さん」 cho tên của chính mình.';
-      }
-    }
-  }
-  return '';
-}
-
 function evaluateSingleConcept(concept, normalized, expandedForms) {
   const phrases = Array.isArray(concept.acceptedPhrases) ? concept.acceptedPhrases : [];
-
-  if (concept.allowAnyProperNounWithDesu) {
-    const hasDesu = normalized.includes('です') || normalized.includes('ともうします');
-    if (normalized.length >= 3 && hasDesu) {
-      return { matched: true, matchedPhrase: normalized };
-    }
-  }
 
   for (const phrase of phrases) {
     const normPhrase = normalizeJapaneseText(phrase);
@@ -105,40 +78,21 @@ function evaluateSingleConcept(concept, normalized, expandedForms) {
   return { matched: false, matchedPhrase: '' };
 }
 
-export function evaluateSpeakingAnswer(questionObj, rawTranscript, maxScore = 15) {
+export function evaluateSpeakingAnswer(questionObj, rawTranscript) {
   const raw = String(rawTranscript || '').trim();
   const normalized = normalizeJapaneseText(raw);
   const evalSpec = questionObj?.semanticEvaluation || {};
+  const concepts = Array.isArray(evalSpec.requiredConcepts) ? evalSpec.requiredConcepts : [];
 
-  if (!normalized) {
+  if (!normalized || concepts.length === 0) {
     return {
-      score: 0,
-      maxScore,
-      levelLabel: 'Chưa có câu trả lời',
       matchedConcepts: [],
-      missingConcepts: (evalSpec.requiredConcepts || []).map((c) => c.label),
-      reason: 'Bạn chưa nhập hoặc nói câu trả lời nào.',
-      isPass: false
-    };
-  }
-
-  const forbiddenError = checkForbiddenPatterns(normalized, evalSpec.forbiddenPatterns);
-  if (forbiddenError) {
-    const penaltyScore = Math.round(maxScore * 0.35 * 10) / 10;
-    return {
-      score: penaltyScore,
-      maxScore,
-      levelLabel: 'Sai quy tắc diễn đạt',
-      matchedConcepts: [],
-      missingConcepts: [],
-      reason: forbiddenError,
+      missingConcepts: concepts.map((c) => c.label),
       isPass: false
     };
   }
 
   const expandedForms = buildExpandedForms(normalized);
-  const concepts = Array.isArray(evalSpec.requiredConcepts) ? evalSpec.requiredConcepts : [];
-
   const matchedConcepts = [];
   const missingConcepts = [];
 
@@ -151,81 +105,9 @@ export function evaluateSpeakingAnswer(questionObj, rawTranscript, maxScore = 15
     }
   });
 
-  const totalConcepts = Math.max(1, concepts.length);
-  const conceptRatio = matchedConcepts.length / totalConcepts;
-
-  if (matchedConcepts.length === 0) {
-    return {
-      score: Math.round(maxScore * 0.12 * 10) / 10,
-      maxScore,
-      levelLabel: 'Chưa đúng ý câu hỏi',
-      matchedConcepts,
-      missingConcepts,
-      reason: `Chưa nêu được ý trọng tâm (${missingConcepts.join('; ')}). Câu mẫu ngắn: 「${evalSpec.shortSample || ''}」.`,
-      isPass: false
-    };
-  }
-
-  if (conceptRatio < 1) {
-    const partialScore = Math.round(maxScore * (0.45 + 0.25 * conceptRatio) * 10) / 10;
-    return {
-      score: partialScore,
-      maxScore,
-      levelLabel: 'Đúng một phần ý (Thiếu thông tin)',
-      matchedConcepts,
-      missingConcepts,
-      reason: `Đã đạt: ${matchedConcepts.join('; ')}. Còn thiếu: ${missingConcepts.join('; ')}.`,
-      isPass: false
-    };
-  }
-
-  let ratio = 0.72;
-
-  const hasPoliteEnding =
-    normalized.includes('です') ||
-    normalized.includes('ます') ||
-    normalized.includes('ません') ||
-    normalized.includes('じゃありません') ||
-    normalized.includes('ではありません') ||
-    normalized.includes('あります');
-
-  const hasParticleStructure =
-    normalized.includes('は') ||
-    normalized.includes('が') ||
-    normalized.includes('に') ||
-    normalized.includes('から') ||
-    normalized.includes('まで') ||
-    normalized.includes('と') ||
-    normalized.includes('の');
-
-  const normShortLen = normalizeJapaneseText(evalSpec.shortSample || '').length;
-  const isFullSentence = normalized.length >= Math.max(6, normShortLen + 3);
-
-  if (hasPoliteEnding) ratio += 0.13;
-  if (hasParticleStructure && isFullSentence) ratio += 0.15;
-
-  const finalScore = Math.min(maxScore, Math.round(maxScore * ratio * 10) / 10);
-
-  let levelLabel = 'Đúng ý (Câu ngắn đạt)';
-  let reason = `Đạt đủ ý bắt buộc (${matchedConcepts.join('; ')}). `;
-
-  if (ratio >= 0.95) {
-    levelLabel = 'Xuất sắc (Đúng ý & Đầy đủ mẫu câu)';
-    reason += 'Câu trả lời đầy đủ chủ ngữ/trợ từ và đuôi câu lịch sự.';
-  } else if (ratio >= 0.84) {
-    levelLabel = 'Tốt (Đúng ý & Lịch sự)';
-    reason += 'Có đuôi câu lịch sự. Mở rộng thêm chủ ngữ như câu mẫu để đạt điểm tối đa.';
-  } else {
-    reason += `Câu trả lời ngắn đã đạt yêu cầu. Thử diễn đạt đầy đủ hơn: 「${evalSpec.fullSample || ''}」.`;
-  }
-
   return {
-    score: finalScore,
-    maxScore,
-    levelLabel,
     matchedConcepts,
-    missingConcepts: [],
-    reason,
-    isPass: true
+    missingConcepts,
+    isPass: matchedConcepts.length === concepts.length
   };
 }

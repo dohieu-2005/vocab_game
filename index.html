@@ -666,9 +666,33 @@
           </select>
           <button type="button" id="sp-btn-back-menu" class="mini-btn">← Menu chính</button>
         </div>
+
+        <!-- Khu vực tải DOCX & chọn Bài / Cấp độ -->
+        <div class="sp-import-panel" aria-label="Nhập bộ câu hỏi luyện nói">
+          <div class="sp-import-row">
+            <label class="sp-file-label" for="sp-docx-file">📄 Chọn DOCX có câu hỏi và ảnh</label>
+            <input type="file" id="sp-docx-file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" />
+            <button type="button" id="sp-btn-import-docx" class="mini-btn">⬆️ Nhập bộ câu hỏi</button>
+          </div>
+          <div class="sp-import-row sp-import-practice-row">
+            <label>📚 Bộ câu hỏi
+              <select id="sp-import-course-select" class="custom-select"><option value="">Chưa có bộ nhập</option></select>
+            </label>
+            <label>Bài
+              <select id="sp-import-lesson-select" class="custom-select" disabled><option value="">Chọn bộ câu hỏi trước</option></select>
+            </label>
+            <label>Cấp độ
+              <select id="sp-import-level-select" class="custom-select" disabled><option value="all">Tất cả cấp</option></select>
+            </label>
+            <button type="button" id="sp-btn-start-imported" class="mini-btn" disabled>▶️ Bắt đầu luyện</button>
+          </div>
+          <p id="sp-import-status" class="sp-import-status" role="status" aria-live="polite">
+            DOCX cần có nhãn Bài, Cấp, Tranh, Câu, Ý, Mẫu; ảnh được nhúng ngay sau dòng Tranh.
+          </p>
+        </div>
       </div>
 
-      <!-- BỐ CỤC 2 CỘT: BÊN TRÁI ẢNH TO RÕ - BÊN PHẢI CÂU HỎI & THU ÂM -->
+      <!-- Khu vực hiển thị tranh & câu hỏi luyện nói -->
       <div id="sp-workspace-grid" class="sp-workspace-grid">
         <!-- CỘT TRÁI: KHUNG ẢNH BÀI TẬP LỚN -->
         <div id="sp-image-wrapper" class="sp-image-wrapper">

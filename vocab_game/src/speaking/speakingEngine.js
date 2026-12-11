@@ -2,8 +2,12 @@ import { state, showOnlyScreen, setSelectedMode } from '../core/gameState.js';
 import { playSfx, syncMusicPlayback } from '../ui/uiController.js';
 import { getVocabList } from '../vocabulary/vocabManager.js';
 import { JPD113_PICTURE_PROMPTS, DEFAULT_SPEAKING_PROMPTS } from './speakingData.js';
+import { evaluateSpeakingAnswer } from './speakingScorer.js';
+import { resolveImageDisplaySrc } from './speakingStorage.js';
+import { importSpeakingDocx, loadImportedSpeakingBanks } from './speakingDocxImporter.js';
 
 const MAX_LISTEN_DURATION_MS = 45000;
+const FINALIZE_SETTLE_MS = 240;
 
 const spState = {
   source: 'jpd113_pictures',
@@ -13,10 +17,14 @@ const spState = {
   isManualStop: false,
   sessionId: 0,
   listenTimeoutId: null,
+  settleTimeoutId: null,
   recognition: null,
   committedTranscript: '',
   interimTranscript: '',
-  lastTranscript: ''
+  lastTranscript: '',
+  importedMode: false,
+  importedBanks: [],
+  advanceTimeoutId: null
 };
 
 let initialized = false;
@@ -48,6 +56,13 @@ function getEls() {
     prevBtn: document.getElementById('sp-btn-prev'),
     nextBtn: document.getElementById('sp-btn-next'),
     backBtn: document.getElementById('sp-btn-back-menu'),
+    docxFile: document.getElementById('sp-docx-file'),
+    importBtn: document.getElementById('sp-btn-import-docx'),
+    importCourseSelect: document.getElementById('sp-import-course-select'),
+    importLessonSelect: document.getElementById('sp-import-lesson-select'),
+    importLevelSelect: document.getElementById('sp-import-level-select'),
+    startImportedBtn: document.getElementById('sp-btn-start-imported'),
+    importStatus: document.getElementById('sp-import-status'),
     statusText: document.getElementById('sp-mic-status'),
     transcriptBox: document.getElementById('sp-transcript-text'),
     scoreBox: document.getElementById('sp-score-result')
@@ -150,11 +165,19 @@ function calculateSimilarity(expected, actual, lang) {
 function openLightbox() {
   const els = getEls();
   const item = getCurrentPrompt();
-  if (!item || !item.image || !els.lightboxModal || !els.lightboxImg) return;
-  els.lightboxImg.src = item.image;
+  if (!item || (!item.image && !item.imageSpec) || !els.lightboxModal || !els.lightboxImg) return;
+  if (item.imageSpec) {
+    resolveImageDisplaySrc(item.imageSpec).then((src) => {
+      if (src && els.lightboxImg && !els.lightboxModal.classList.contains('hidden')) {
+        els.lightboxImg.src = src;
+      }
+    });
+  } else {
+    els.lightboxImg.src = item.image;
+  }
   els.lightboxImg.alt = item.imageAlt || item.level || 'Ảnh bài tập phóng to';
   if (els.lightboxTitle) {
-    els.lightboxTitle.textContent = `🖼️ ${item.level || 'Chi tiết tranh bài tập JPD113'}`;
+    els.lightboxTitle.textContent = `🖼️ ${item.pictureTitle || item.level || 'Chi tiết tranh bài tập JPD113'}`;
   }
   els.lightboxModal.classList.remove('hidden');
 }
@@ -177,6 +200,13 @@ function clearListenTimeout() {
   }
 }
 
+function clearSettleTimeout() {
+  if (spState.settleTimeoutId !== null) {
+    clearTimeout(spState.settleTimeoutId);
+    spState.settleTimeoutId = null;
+  }
+}
+
 function joinTranscriptParts(committed, interim, lang) {
   const c = String(committed || '').trim();
   const i = String(interim || '').trim();
@@ -189,7 +219,7 @@ function getFriendlySpeechError(errorCode) {
   switch (errorCode) {
     case 'not-allowed':
     case 'service-not-allowed':
-      return '⚠️ Chưa cấp quyền sử dụng micro. Hãy bật quyền Micro cho trang web trong cài đặt trình duyệt rồi thử lại.';
+      return '⚠️ Chưa cấp quyền micro. Hãy mở quyền Micro cho trang web trong cài đặt trình duyệt rồi thử lại.';
     case 'audio-capture':
       return '⚠️ Không tìm thấy thiết bị micro hoặc micro đang bị ứng dụng khác chiếm dụng.';
     case 'network':
@@ -204,6 +234,7 @@ function getFriendlySpeechError(errorCode) {
 }
 
 function evaluateCurrentSpeech() {
+  clearSettleTimeout();
   const els = getEls();
   const item = getCurrentPrompt();
   const finalSpeech = spState.lastTranscript.trim();
@@ -228,6 +259,37 @@ function evaluateCurrentSpeech() {
     els.statusText.style.color = '#86efac';
   }
 
+  if (spState.importedMode && item?.semanticEvaluation) {
+    const result = evaluateSpeakingAnswer(item, finalSpeech);
+    if (els.scoreBox) {
+      els.scoreBox.className = `battle-log dr-feedback-box ${result.isPass ? 'is-correct' : 'is-wrong'}`;
+      if (result.isPass) {
+        els.scoreBox.textContent = '✅ Trả lời đúng đủ các ý! Đang chuyển sang câu tiếp theo…';
+      } else {
+        const missingText = result.missingConcepts.length
+          ? ` (Thiếu: ${result.missingConcepts.join(', ')})`
+          : '';
+        els.scoreBox.textContent = `❌ Chưa đạt hoặc còn thiếu ý${missingText}. Giữ nguyên câu để thử lại.${item.sample ? ` Câu mẫu: ${item.sample}` : ''}`;
+      }
+      playSfx(result.isPass ? 'correct' : 'wrong');
+    }
+    if (els.statusText) {
+      els.statusText.textContent = result.isPass
+        ? 'Đã đủ ý bắt buộc — tự chuyển câu tiếp theo.'
+        : 'Chưa đủ ý bắt buộc — giữ nguyên câu hiện tại để bạn thử lại.';
+      els.statusText.style.color = result.isPass ? '#86efac' : '#fbbf24';
+    }
+    if (result.isPass) {
+      clearTimeout(spState.advanceTimeoutId);
+      spState.advanceTimeoutId = setTimeout(() => {
+        spState.advanceTimeoutId = null;
+        spState.currentIndex += 1;
+        renderPrompt();
+      }, 950);
+    }
+    return;
+  }
+
   const score = calculateSimilarity(item.phrase, finalSpeech, item.lang);
   if (els.scoreBox) {
     const passed = score >= 70;
@@ -239,10 +301,21 @@ function evaluateCurrentSpeech() {
   }
 }
 
+function schedulePostStopEvaluation(sessionAtStop) {
+  clearSettleTimeout();
+  spState.settleTimeoutId = setTimeout(() => {
+    spState.settleTimeoutId = null;
+    if (spState.sessionId !== sessionAtStop || spState.isListening) return;
+    evaluateCurrentSpeech();
+  }, FINALIZE_SETTLE_MS);
+}
+
 function stopRecognition({ silent = false } = {}) {
   clearListenTimeout();
+  clearSettleTimeout();
+  const sessionAtStop = spState.sessionId;
   spState.isListening = false;
-  spState.isManualStop = true;
+  spState.isManualStop = !silent;
 
   const els = getEls();
   if (els.recordBtn) {
@@ -256,6 +329,7 @@ function stopRecognition({ silent = false } = {}) {
     spState.lastTranscript = '';
   }
 
+  const wasRecognizing = Boolean(spState.recognition);
   if (spState.recognition) {
     const rec = spState.recognition;
     spState.recognition = null;
@@ -268,7 +342,9 @@ function stopRecognition({ silent = false } = {}) {
     } catch {}
   }
 
-  if (!silent) {
+  if (!silent && wasRecognizing) {
+    schedulePostStopEvaluation(sessionAtStop);
+  } else if (!silent && !wasRecognizing) {
     evaluateCurrentSpeech();
   }
 }
@@ -276,16 +352,37 @@ function stopRecognition({ silent = false } = {}) {
 function renderPrompt() {
   closeLightbox();
   const els = getEls();
+  clearTimeout(spState.advanceTimeoutId);
+  spState.advanceTimeoutId = null;
+
+  if (spState.importedMode && spState.currentIndex >= spState.prompts.length) {
+    if (els.progressBadge) els.progressBadge.textContent = 'HOÀN THÀNH';
+    if (els.levelBadge) els.levelBadge.textContent = 'Đã hoàn thành các tranh của mục đã chọn';
+    if (els.targetPhrase) els.targetPhrase.textContent = '🎉 Bạn đã hoàn thành toàn bộ câu hỏi của các tranh này!';
+    if (els.targetReading) els.targetReading.textContent = '';
+    if (els.targetMeaning) els.targetMeaning.textContent = 'Có thể chọn Bài hoặc Cấp độ khác để tiếp tục luyện.';
+    if (els.recordBtn) els.recordBtn.disabled = true;
+    if (els.listenBtn) els.listenBtn.classList.add('hidden');
+    if (els.transcriptBox) els.transcriptBox.textContent = 'Đã hoàn thành.';
+    if (els.scoreBox) {
+      els.scoreBox.className = 'battle-log dr-feedback-box is-correct';
+      els.scoreBox.textContent = '✅ Hoàn thành lượt luyện.';
+    }
+    return;
+  }
+
   const item = getCurrentPrompt();
   if (!item) return;
 
-  const hasImage = Boolean(item.image);
+  const hasImage = Boolean(item.image || item.imageSpec);
   const hasPhrase = Boolean(item.phrase && item.phrase.trim());
 
   if (els.progressBadge) {
-    els.progressBadge.textContent = `CÂU ${spState.currentIndex + 1} / ${spState.prompts.length}`;
+    els.progressBadge.textContent = spState.importedMode
+      ? `BÀI ${item.lesson} • CẤP ${item.level} • TRANH ${item.pictureNumber}/${item.pictureTotal} • CÂU ${item.questionNumber}/${item.questionTotal}`
+      : `CÂU ${spState.currentIndex + 1} / ${spState.prompts.length}`;
   }
-  if (els.levelBadge) els.levelBadge.textContent = item.level;
+  if (els.levelBadge) els.levelBadge.textContent = item.pictureTitle || item.level;
 
   if (els.workspaceGrid) {
     els.workspaceGrid.classList.toggle('is-text-only', !hasImage);
@@ -307,7 +404,18 @@ function renderPrompt() {
           els.imageError.classList.remove('hidden');
         }
       };
-      els.targetImage.src = item.image;
+      if (item.imageSpec) {
+        els.targetImage.removeAttribute('src');
+        resolveImageDisplaySrc(item.imageSpec).then((src) => {
+          if (src && getCurrentPrompt() === item) els.targetImage.src = src;
+          else if (!src && getCurrentPrompt() === item && els.imageError) {
+            els.imageError.textContent = '⚠️ Không mở được ảnh đã nhập trong DOCX.';
+            els.imageError.classList.remove('hidden');
+          }
+        });
+      } else {
+        els.targetImage.src = item.image;
+      }
     } else {
       els.imageWrapper.classList.add('hidden');
       els.targetImage.removeAttribute('src');
@@ -320,7 +428,7 @@ function renderPrompt() {
   }
 
   if (els.customPromptBox) {
-    els.customPromptBox.classList.toggle('hidden', !hasImage);
+    els.customPromptBox.classList.toggle('hidden', !hasImage || spState.importedMode);
   }
   if (els.customPromptInput) {
     els.customPromptInput.value = item.phrase || '';
@@ -335,17 +443,25 @@ function renderPrompt() {
     els.targetPhrase.classList.toggle('hidden', !hasPhrase);
   }
   if (els.targetReading) {
-    els.targetReading.textContent = item.reading || '';
+    els.targetReading.textContent = item.reading ? `Đọc: ${item.reading}` : '';
     els.targetReading.classList.toggle('hidden', !item.reading);
   }
   if (els.targetMeaning) {
-    els.targetMeaning.textContent = item.meaning || '';
-    els.targetMeaning.classList.toggle('hidden', !item.meaning);
+    const details = [];
+    if (item.meaning) details.push(`Nghĩa: ${item.meaning}`);
+    if (spState.importedMode && item.sample) details.push(`Mẫu: ${item.sample}`);
+    const infoText = details.join(' • ');
+    els.targetMeaning.textContent = infoText;
+    els.targetMeaning.classList.toggle('hidden', !infoText);
   }
+  if (els.recordBtn) els.recordBtn.disabled = false;
+  if (els.prevBtn) els.prevBtn.classList.toggle('hidden', spState.importedMode);
+  if (els.nextBtn) els.nextBtn.classList.toggle('hidden', spState.importedMode);
 
   if (els.statusText) {
-    els.statusText.textContent =
-      'Bấm "Nghe câu hỏi" để nghe mẫu, sau đó bấm "Bắt đầu nói" để luyện đọc hoặc trả lời.';
+    els.statusText.textContent = spState.importedMode
+      ? 'Nghe câu hỏi rồi bấm Bắt đầu nói. Trả lời đủ các ý bắt buộc sẽ tự chuyển sang câu tiếp theo.'
+      : 'Bấm "Nghe câu hỏi" để nghe mẫu, sau đó bấm "Bắt đầu nói" để luyện đọc hoặc trả lời.';
     els.statusText.style.color = '#7dd3fc';
   }
 
@@ -364,7 +480,7 @@ function startRecognition() {
   if (!SpeechRecognitionClass) {
     if (els.statusText) {
       els.statusText.textContent =
-        '⚠️ Trình duyệt chưa hỗ trợ SpeechRecognition. Hãy dùng Chrome / Edge trên máy tính.';
+        '⚠️ Trình duyệt hiện tại không hỗ trợ nhận diện giọng nói. Hãy mở bằng Google Chrome hoặc Microsoft Edge có hỗ trợ Web Speech API.';
       els.statusText.style.color = '#fb7185';
     }
     return;
@@ -452,17 +568,21 @@ function startRecognition() {
       if (els.transcriptBox) {
         els.transcriptBox.textContent = spState.lastTranscript || 'Đang lắng nghe giọng nói của bạn...';
       }
+
+      if (!spState.isListening && spState.isManualStop) {
+        schedulePostStopEvaluation(activeSessionId);
+      }
     };
 
     recognition.onerror = (event) => {
       if (spState.sessionId !== activeSessionId) return;
 
-      // Nếu trình duyệt báo no-speech trong lúc người dùng chưa bấm dừng, tiếp tục giữ phiên nghe
       if (event.error === 'no-speech' && !spState.isManualStop) {
         return;
       }
 
       clearListenTimeout();
+      clearSettleTimeout();
       spState.isListening = false;
       spState.isManualStop = true;
       spState.recognition = null;
@@ -476,7 +596,6 @@ function startRecognition() {
     recognition.onend = () => {
       if (spState.sessionId !== activeSessionId) return;
 
-      // Nếu trình duyệt tự ngắt giữa chừng khi người học chưa bấm "Dừng nghe", tự động nối lại phiên nghe
       if (spState.isListening && !spState.isManualStop) {
         try {
           launchInstance();
@@ -488,17 +607,21 @@ function startRecognition() {
       spState.isListening = false;
       spState.recognition = null;
       if (els.recordBtn) els.recordBtn.textContent = '🎙️ Bắt đầu nói';
+      if (spState.isManualStop) {
+        schedulePostStopEvaluation(activeSessionId);
+      }
     };
 
     try {
       recognition.start();
     } catch {
       clearListenTimeout();
+      clearSettleTimeout();
       spState.isListening = false;
       spState.recognition = null;
       if (els.recordBtn) els.recordBtn.textContent = '🎙️ Bắt đầu nói';
       if (els.statusText) {
-        els.statusText.textContent = '⚠️ Không thể khởi động micro. Vui lòng thử lại.';
+        els.statusText.textContent = '⚠️ Không thể khởi động micro. Vui lòng kiểm tra quyền Micro và thử lại.';
         els.statusText.style.color = '#fb7185';
       }
     }
@@ -517,6 +640,10 @@ export function openSpeakingMode() {
   if (els.sourceSelect) {
     spState.source = els.sourceSelect.value || 'jpd113_pictures';
   }
+  spState.importedMode = false;
+  if (els.prevBtn) els.prevBtn.classList.remove('hidden');
+  if (els.nextBtn) els.nextBtn.classList.remove('hidden');
+  if (els.recordBtn) els.recordBtn.disabled = false;
   spState.prompts = getPromptsBySource(spState.source);
   renderPrompt();
   showOnlyScreen('speaking-screen');
@@ -525,10 +652,166 @@ export function openSpeakingMode() {
 
 export function returnFromSpeakingToMenu() {
   stopRecognition({ silent: true });
+  spState.importedMode = false;
   closeLightbox();
   state.gameMode = 'PVE';
   showOnlyScreen('mode-screen');
   syncMusicPlayback();
+}
+
+function setImportStatus(message, status = '') {
+  const statusEl = getEls().importStatus;
+  if (!statusEl) return;
+  statusEl.textContent = message;
+  statusEl.classList.toggle('is-error', status === 'error');
+  statusEl.classList.toggle('is-success', status === 'success');
+}
+
+function updateImportedLessonAndLevelOptions() {
+  const els = getEls();
+  const course = spState.importedBanks.find((item) => item.id === els.importCourseSelect?.value);
+  if (!course || !els.importLessonSelect || !els.importLevelSelect) {
+    if (els.importLessonSelect) {
+      els.importLessonSelect.innerHTML = '<option value="">Chọn bộ câu hỏi trước</option>';
+      els.importLessonSelect.disabled = true;
+    }
+    if (els.importLevelSelect) {
+      els.importLevelSelect.innerHTML = '<option value="all">Tất cả cấp</option>';
+      els.importLevelSelect.disabled = true;
+    }
+    if (els.startImportedBtn) els.startImportedBtn.disabled = true;
+    return;
+  }
+
+  els.importLessonSelect.innerHTML = '';
+  course.lessons.forEach((lesson) => {
+    const option = document.createElement('option');
+    option.value = lesson.id;
+    option.textContent = lesson.title;
+    els.importLessonSelect.append(option);
+  });
+  els.importLessonSelect.disabled = course.lessons.length === 0;
+  updateImportedLevels(course);
+}
+
+function updateImportedLevels(course) {
+  const els = getEls();
+  if (!els.importLevelSelect || !els.importLessonSelect) return;
+  const lesson = course.lessons.find((item) => item.id === els.importLessonSelect.value);
+  const levels = [...new Set((lesson?.pictureSets || []).flatMap((pic) =>
+    (pic.questions || []).map((question) => String(question.level))
+  ))].sort((a, b) => Number(a) - Number(b));
+  els.importLevelSelect.innerHTML = '';
+  const allOption = document.createElement('option');
+  allOption.value = 'all';
+  allOption.textContent = 'Tất cả cấp';
+  els.importLevelSelect.append(allOption);
+  levels.forEach((level) => {
+    const option = document.createElement('option');
+    option.value = level;
+    option.textContent = `Cấp ${level}`;
+    els.importLevelSelect.append(option);
+  });
+  els.importLevelSelect.disabled = levels.length === 0;
+  if (els.startImportedBtn) els.startImportedBtn.disabled = levels.length === 0;
+}
+
+async function refreshImportedBankOptions(selectedId = '') {
+  const els = getEls();
+  if (!els.importCourseSelect) return;
+  try {
+    spState.importedBanks = await loadImportedSpeakingBanks();
+  } catch {
+    spState.importedBanks = [];
+  }
+  els.importCourseSelect.innerHTML = '';
+  if (!spState.importedBanks.length) {
+    const option = document.createElement('option');
+    option.value = '';
+    option.textContent = 'Chưa có bộ nhập';
+    els.importCourseSelect.append(option);
+    updateImportedLessonAndLevelOptions();
+    return;
+  }
+  spState.importedBanks.forEach((course) => {
+    const option = document.createElement('option');
+    option.value = course.id;
+    option.textContent = course.name;
+    els.importCourseSelect.append(option);
+  });
+  if (selectedId && spState.importedBanks.some((course) => course.id === selectedId)) {
+    els.importCourseSelect.value = selectedId;
+  }
+  updateImportedLessonAndLevelOptions();
+}
+
+function startImportedPractice() {
+  const els = getEls();
+  const course = spState.importedBanks.find((item) => item.id === els.importCourseSelect?.value);
+  const lesson = course?.lessons.find((item) => item.id === els.importLessonSelect?.value);
+  const selectedLevel = els.importLevelSelect?.value || 'all';
+  if (!course || !lesson) {
+    setImportStatus('Chọn bộ câu hỏi và bài học trước khi bắt đầu.', 'error');
+    return;
+  }
+
+  const pictures = (lesson.pictureSets || []).map((picture) => ({
+    ...picture,
+    questions: (picture.questions || []).filter((question) =>
+      selectedLevel === 'all' || String(question.level) === selectedLevel
+    )
+  })).filter((picture) => picture.questions.length);
+  const pictureTotal = pictures.length;
+  const prompts = [];
+  pictures.forEach((picture, pictureIndex) => {
+    picture.questions.forEach((question, questionIndex) => {
+      prompts.push({
+        ...question,
+        imageSpec: picture.image,
+        imageAlt: picture.title,
+        pictureTitle: `${lesson.title} • Cấp ${question.level} • ${picture.title}`,
+        lesson: lesson.title.replace(/^Bài\s*/i, ''),
+        pictureNumber: pictureIndex + 1,
+        pictureTotal,
+        questionNumber: questionIndex + 1,
+        questionTotal: picture.questions.length,
+        isImportedQuestion: true
+      });
+    });
+  });
+
+  if (!prompts.length) {
+    setImportStatus('Bài/cấp độ đã chọn chưa có câu hỏi.', 'error');
+    return;
+  }
+  stopRecognition({ silent: true });
+  spState.importedMode = true;
+  spState.prompts = prompts;
+  spState.currentIndex = 0;
+  if (els.sourceSelect) els.sourceSelect.value = 'jpd113_pictures';
+  if (els.recordBtn) els.recordBtn.disabled = false;
+  renderPrompt();
+  setImportStatus(`Đang luyện ${lesson.title}, ${selectedLevel === 'all' ? 'tất cả cấp' : `cấp ${selectedLevel}`}: ${prompts.length} câu qua ${pictureTotal} tranh.`, 'success');
+}
+
+async function handleDocxImport() {
+  const els = getEls();
+  const file = els.docxFile?.files?.[0];
+  if (!file) {
+    setImportStatus('Chọn file DOCX trước khi nhập.', 'error');
+    return;
+  }
+  if (els.importBtn) els.importBtn.disabled = true;
+  setImportStatus('Đang đọc câu hỏi và ảnh trong DOCX…');
+  try {
+    const result = await importSpeakingDocx(file);
+    await refreshImportedBankOptions(result.course.id);
+    setImportStatus(`Đã nhập ${result.questionCount} câu và ${result.pictureCount} ảnh. Chọn Bài, Cấp độ rồi bấm Bắt đầu luyện.`, 'success');
+  } catch (error) {
+    setImportStatus(error.message || 'Không nhập được DOCX.', 'error');
+  } finally {
+    if (els.importBtn) els.importBtn.disabled = false;
+  }
 }
 
 export function initSpeakingEvents() {
@@ -537,8 +820,17 @@ export function initSpeakingEvents() {
 
   const els = getEls();
 
+  refreshImportedBankOptions();
+
   document.getElementById('select-speaking-btn')?.addEventListener('click', openSpeakingMode);
   els.backBtn?.addEventListener('click', returnFromSpeakingToMenu);
+  els.importBtn?.addEventListener('click', handleDocxImport);
+  els.importCourseSelect?.addEventListener('change', updateImportedLessonAndLevelOptions);
+  els.importLessonSelect?.addEventListener('change', () => {
+    const course = spState.importedBanks.find((item) => item.id === els.importCourseSelect?.value);
+    if (course) updateImportedLevels(course);
+  });
+  els.startImportedBtn?.addEventListener('click', startImportedPractice);
 
   els.zoomBtn?.addEventListener('click', openLightbox);
   els.targetImage?.addEventListener('click', openLightbox);
@@ -557,6 +849,7 @@ export function initSpeakingEvents() {
 
   els.sourceSelect?.addEventListener('change', (e) => {
     stopRecognition({ silent: true });
+    spState.importedMode = false;
     spState.source = e.target.value;
     spState.prompts = getPromptsBySource(spState.source);
     spState.currentIndex = 0;
@@ -565,7 +858,7 @@ export function initSpeakingEvents() {
 
   els.listenBtn?.addEventListener('click', () => {
     const item = getCurrentPrompt();
-    if (item && item.phrase) speakSample(item.phrase, item.lang);
+    if (item && item.phrase) speakSample(item.reading || item.phrase, item.lang);
   });
 
   els.applyPromptBtn?.addEventListener('click', () => {
